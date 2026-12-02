@@ -42,6 +42,7 @@ export async function GET(req: NextRequest) {
       where,
       include: {
         project: true,
+        milestone: { select: { id: true, title: true } },
         subtasks: {
           orderBy: { createdAt: "asc" },
         },
@@ -125,6 +126,7 @@ export async function POST(req: NextRequest) {
       },
       include: {
         project: true,
+        milestone: { select: { id: true, title: true } },
         subtasks: {
           orderBy: { createdAt: "asc" },
         },
@@ -184,7 +186,7 @@ export async function PATCH(req: NextRequest) {
     const task = await prisma.task.update({
       where: { id },
       data: dataToUpdate,
-      include: { project: true },
+      include: { project: true, milestone: { select: { id: true, title: true } } },
     });
 
     if (status === "DONE") await touchProject(task.projectId);

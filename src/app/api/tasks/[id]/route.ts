@@ -30,6 +30,7 @@ export async function GET(
       where: { id, userId: user.id },
       include: {
         project: true,
+        milestone: { select: { id: true, title: true } },
         subtasks: { orderBy: { createdAt: "asc" } },
         course: true,
       },
@@ -141,6 +142,7 @@ async function handleUpdate(
       data: dataToUpdate,
       include: {
         project: true,
+        milestone: { select: { id: true, title: true } },
         subtasks: { orderBy: { createdAt: "asc" } },
         course: true,
       },
@@ -200,6 +202,7 @@ async function handleUpdate(
       where: { id, userId: user.id },
       include: {
         project: true,
+        milestone: { select: { id: true, title: true } },
         subtasks: { orderBy: { createdAt: "asc" } },
         course: true,
       },

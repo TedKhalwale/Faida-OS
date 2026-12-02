@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { Fragment, useState, useEffect } from "react";
 import {
   CheckSquare,
   Plus,
@@ -17,8 +17,10 @@ import {
   ListTodo,
   Calendar,
   Save,
+  Search,
 } from "lucide-react";
 import { formatDate } from "@/lib/utils";
+import { nairobiToday } from "@/lib/dueDay";
 import { offlineFetch, cacheOfflineData, getCachedOfflineData } from "@/lib/offlineSync";
 
 interface SubtaskItem {
@@ -48,6 +50,7 @@ interface TaskItem {
   createdAt: string;
   projectId?: string | null;
   project?: { id: string; name: string; color?: string | null } | null;
+  milestone?: { id: string; title: string } | null;
   subtasks: SubtaskItem[];
 }
 
@@ -56,6 +59,37 @@ export default function TasksPage() {
   const [projects, setProjects] = useState<ProjectOption[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [filter, setFilter] = useState<"ALL" | "TODO" | "DONE">("ALL");
+  const [scope, setScope] = useState<"ALL" | "PERSONAL" | "PROJECT">("ALL");
+
+  // Remember the last scope so "just my own tasks" survives a reload
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem("faida_tasks_scope");
+      if (saved === "PERSONAL" || saved === "PROJECT") setScope(saved);
+    } catch {}
+  }, []);
+  const [nextOnly, setNextOnly] = useState(true);
+  const [query, setQuery] = useState("");
+  const [projectFilter, setProjectFilter] = useState("");
+  useEffect(() => {
+    try {
+      if (localStorage.getItem("faida_tasks_next_only") === "0") setNextOnly(false);
+    } catch {}
+  }, []);
+  const toggleNextOnly = () => {
+    setNextOnly((v) => {
+      try {
+        localStorage.setItem("faida_tasks_next_only", v ? "0" : "1");
+      } catch {}
+      return !v;
+    });
+  };
+  const chooseScope = (next: "ALL" | "PERSONAL" | "PROJECT") => {
+    setScope(next);
+    try {
+      localStorage.setItem("faida_tasks_scope", next);
+    } catch {}
+  };
   const [showAddForm, setShowAddForm] = useState(false);
   const [expandedTaskIds, setExpandedTaskIds] = useState<Record<string, boolean>>({});
 
@@ -165,6 +199,27 @@ export default function TasksPage() {
       });
     } catch (e) {
       console.error("Failed to update status:", e);
+    }
+  };
+
+  // Same as Calendar and Lazy Mode: keeps the time of day and is logged as a defer (counted in the weekly review)
+  const handleReschedule = async (task: TaskItem, days: number) => {
+    try {
+      const res = await offlineFetch("/api/effort", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "DEFER", taskId: task.id, days }),
+        description: `Move "${task.title}" ${days === 1 ? "to tomorrow" : `by ${days} days`}`,
+      });
+      const data = await res.json();
+      if (!data?.dueDate) return; // queued offline: the list catches up on the next sync
+      setTasks((prev) => {
+        const updated = prev.map((t) => (t.id === task.id ? { ...t, dueDate: data.dueDate } : t));
+        cacheOfflineData("tasks", { success: true, tasks: updated });
+        return updated;
+      });
+    } catch (e) {
+      console.error("Failed to reschedule:", e);
     }
   };
 
@@ -444,11 +499,52 @@ export default function TasksPage() {
     setExpandedTaskIds((prev) => ({ ...prev, [id]: !prev[id] }));
   };
 
-  const filteredTasks = tasks.filter((t) => {
-    if (filter === "TODO") return t.status !== "DONE";
-    if (filter === "DONE") return t.status === "DONE";
-    return true;
+  // A task belongs to a project when it is in one or linked to one of its milestones
+  const inProject = (t: TaskItem) => !!(t.projectId || t.project);
+  const needle = query.trim().toLowerCase();
+  const byStatus = tasks.filter((t) => {
+    if (filter === "TODO" ? t.status === "DONE" : filter === "DONE" ? t.status !== "DONE" : false) return false;
+    if (projectFilter && (t.projectId || t.project?.id) !== projectFilter) return false;
+    return !needle || `${t.title} ${t.description || ""} ${t.project?.name || ""} ${t.milestone?.title || ""}`.toLowerCase().includes(needle);
   });
+  // Only projects that actually have tasks are worth offering in the dropdown
+  const projectsWithTasks = projects.filter((pr) => tasks.some((t) => (t.projectId || t.project?.id) === pr.id));
+  const scopeCount = { ALL: byStatus.length, PERSONAL: byStatus.filter((t) => !inProject(t)).length, PROJECT: byStatus.filter(inProject).length };
+  // Group by when it is due, most urgent first; finished tasks go last
+  const today = nairobiToday();
+  const weekEnd = new Date(Date.parse(today) + 7 * 86_400_000).toISOString().slice(0, 10);
+  const SECTIONS = [
+    { key: "overdue", label: "Overdue" },
+    { key: "today", label: "Due today" },
+    { key: "week", label: "Next 7 days" },
+    { key: "later", label: "Later" },
+    { key: "none", label: "No due date" },
+    { key: "done", label: "Completed" },
+  ] as const;
+  const sectionOf = (t: TaskItem): (typeof SECTIONS)[number]["key"] => {
+    if (t.status === "DONE") return "done";
+    if (!t.dueDate) return "none";
+    const day = new Date(t.dueDate).toLocaleDateString("en-CA", { timeZone: "Africa/Nairobi" });
+    return day < today ? "overdue" : day === today ? "today" : day <= weekEnd ? "week" : "later";
+  };
+  const filteredTasks = byStatus.filter((t) => !!projectFilter || scope === "ALL" || (scope === "PROJECT") === inProject(t));
+  const rank = (t: TaskItem) => SECTIONS.findIndex((x) => x.key === sectionOf(t));
+  const sortedTasks = [...filteredTasks].sort((a, b) => rank(a) - rank(b) || (a.dueDate && b.dueDate ? Date.parse(a.dueDate) - Date.parse(b.dueDate) : 0));
+  // Project work can drown everything else: keep each project's next 2 open tasks, plus anything overdue or due today
+  const PER_PROJECT = 2;
+  const collapsing = nextOnly && scope !== "PERSONAL" && filter !== "DONE" && !needle && !projectFilter;
+  const shownPerProject: Record<string, number> = {};
+  const visibleTasks = collapsing
+    ? sortedTasks.filter((t) => {
+        const pid = t.projectId || t.project?.id;
+        const sec = sectionOf(t);
+        if (!pid || sec === "done" || sec === "overdue" || sec === "today") return true;
+        shownPerProject[pid] = (shownPerProject[pid] || 0) + 1;
+        return shownPerProject[pid] <= PER_PROJECT;
+      })
+    : sortedTasks;
+  const hiddenCount = sortedTasks.length - visibleTasks.length;
+  const sectionCount = (key: string) => visibleTasks.filter((t) => sectionOf(t) === key).length;
 
   const getPriorityStyle = (p: string) => {
     switch (p) {
@@ -688,6 +784,53 @@ export default function TasksPage() {
           {tasks.filter((t) => t.status !== "DONE").length} pending
         </span>
       </div>
+      <div className="flex flex-wrap items-center gap-2">
+        <div className="relative flex-1 min-w-[12rem]">
+          <Search className="h-3.5 w-3.5 text-slate-500 absolute left-3 top-1/2 -translate-y-1/2" />
+          <input
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Search tasks, projects, milestones..."
+            className="w-full bg-slate-950 border border-slate-700 rounded-lg pl-8 pr-3 py-1.5 text-xs text-slate-200 focus:outline-none focus:border-blue-500"
+          />
+        </div>
+        <select
+          value={projectFilter}
+          onChange={(e) => setProjectFilter(e.target.value)}
+          className="bg-slate-950 border border-slate-700 rounded-lg px-3 py-1.5 text-xs text-slate-200 focus:outline-none focus:border-blue-500 max-w-[14rem]"
+          aria-label="Filter by project"
+        >
+          <option value="">All projects</option>
+          {projectsWithTasks.map((pr) => (
+            <option key={pr.id} value={pr.id}>
+              {pr.name}
+            </option>
+          ))}
+        </select>
+      </div>
+      <div className="flex flex-wrap items-center gap-2 -mt-1">
+        <span className="text-[11px] text-slate-500">Show</span>
+        {([["ALL", "Everything"], ["PERSONAL", "Not in a project"], ["PROJECT", "Project tasks"]] as const).map(([key, label]) => (
+          <button
+            key={key}
+            onClick={() => chooseScope(key)}
+            className={`px-3 py-1 rounded-lg text-xs font-medium transition-colors cursor-pointer ${
+              scope === key ? "bg-blue-600/15 text-blue-400 border border-blue-500/30" : "text-slate-400 hover:text-slate-200"
+            }`}
+          >
+            {label} ({scopeCount[key]})
+          </button>
+        ))}
+        {scope !== "PERSONAL" && filter !== "DONE" && !needle && !projectFilter && (
+          <button
+            onClick={toggleNextOnly}
+            className="ml-auto px-3 py-1 rounded-lg text-xs font-medium text-slate-300 border border-slate-700 hover:text-white cursor-pointer"
+            title="Show only the next few tasks of each project, so project work does not bury everything else"
+          >
+            {nextOnly ? `Next ${PER_PROJECT} per project${hiddenCount > 0 ? `, ${hiddenCount} hidden: show all` : ""}` : `Showing all: limit to next ${PER_PROJECT} per project`}
+          </button>
+        )}
+      </div>
       <p className="text-[11px] text-slate-400 -mt-2">
         Finished tasks clear themselves 24 hours after you complete them.
       </p>
@@ -704,15 +847,22 @@ export default function TasksPage() {
         </div>
       ) : (
         <div className="space-y-3">
-          {filteredTasks.map((t) => {
+          {visibleTasks.map((t, i) => {
+            const section = sectionOf(t);
+            const firstInSection = i === 0 || sectionOf(visibleTasks[i - 1]) !== section;
             const isDone = t.status === "DONE";
             const subtasks = t.subtasks || [];
             const completedSubtasks = subtasks.filter((s) => s.isDone).length;
             const isExpanded = !!expandedTaskIds[t.id];
 
             return (
+              <Fragment key={t.id}>
+              {firstInSection && (
+                <h3 className={`text-[11px] font-bold uppercase tracking-wider pt-2 ${section === "overdue" ? "text-rose-400" : section === "today" ? "text-amber-400" : "text-slate-400"}`}>
+                  {SECTIONS.find((x) => x.key === section)!.label} ({sectionCount(section)})
+                </h3>
+              )}
               <div
-                key={t.id}
                 className={`rounded-xl border transition-all ${
                   isDone
                     ? "bg-slate-950/40 border-slate-800/60 opacity-65"
@@ -725,7 +875,8 @@ export default function TasksPage() {
                     {/* Toggle Done Button */}
                     <button
                       onClick={() => handleToggleDone(t)}
-                      className="shrink-0 text-slate-500 hover:text-blue-400 cursor-pointer transition-colors"
+                      aria-label={isDone ? "Mark as active" : "Mark as completed"}
+                      className="p-1.5 -m-1.5 shrink-0 text-slate-500 hover:text-blue-400 cursor-pointer transition-colors"
                       title={isDone ? "Mark as active" : "Mark as completed"}
                     >
                       {isDone ? (
@@ -739,7 +890,7 @@ export default function TasksPage() {
                     {subtasks.length > 0 ? (
                       <button
                         onClick={() => toggleExpandTask(t.id)}
-                        className="text-slate-500 hover:text-slate-300 p-0.5 rounded cursor-pointer"
+                        className="text-slate-500 hover:text-slate-300 p-1.5 -m-1 rounded cursor-pointer"
                         title={isExpanded ? "Collapse checklist" : "Expand checklist"}
                       >
                         {isExpanded ? (
@@ -780,11 +931,12 @@ export default function TasksPage() {
                         </p>
                       )}
 
-                      <div className="flex items-center gap-1.5 sm:gap-2 text-[10px] text-slate-500 font-mono mt-1 truncate">
+                      <div className="flex items-center gap-1.5 sm:gap-2 text-[10px] text-slate-500 font-mono mt-1 flex-wrap">
                         {t.project && (
                           <span className="text-blue-400 flex items-center gap-1 shrink-0">
                             <FolderGit2 className="h-2.5 w-2.5" />
                             {t.project.name}
+                            {t.milestone && <span className="text-slate-400 truncate">/ {t.milestone.title}</span>}
                           </span>
                         )}
                         <span>•</span>
@@ -808,6 +960,19 @@ export default function TasksPage() {
                               Due {formatDate(t.dueDate)}
                             </span>
                           </>
+                        )}
+                        {!isDone && (section === "overdue" || section === "today") && (
+                          <span className="flex items-center gap-1 shrink-0 font-sans">
+                            {([["Tomorrow", 1], ["Next week", 7]] as const).map(([label, days]) => (
+                              <button
+                                key={label}
+                                onClick={() => handleReschedule(t, days)}
+                                className="px-1.5 py-0.5 rounded border border-slate-700 text-slate-400 hover:text-white hover:border-slate-500 cursor-pointer"
+                              >
+                                {label}
+                              </button>
+                            ))}
+                          </span>
                         )}
                         {subtasks.length > 0 && (
                           <>
@@ -874,13 +1039,12 @@ export default function TasksPage() {
 
                     <div className="space-y-1.5">
                       {subtasks.map((s) => (
-                        <div
-                          key={s.id}
-                          className="flex items-center justify-between gap-2 p-1.5 rounded-lg bg-slate-900/60 border border-slate-800/80 text-xs"
-                        >
                           <button
+                            key={s.id}
+                            type="button"
+                            aria-pressed={s.isDone}
                             onClick={() => handleToggleSubtaskInline(t.id, s)}
-                            className="flex items-center gap-2 flex-1 text-left cursor-pointer"
+                            className="w-full flex items-center gap-2 p-1.5 rounded-lg bg-slate-900/60 border border-slate-800/80 text-xs text-left cursor-pointer"
                           >
                             {s.isDone ? (
                               <CheckCircle2 className="h-3.5 w-3.5 text-emerald-400 shrink-0" />
@@ -895,7 +1059,6 @@ export default function TasksPage() {
                               {s.title}
                             </span>
                           </button>
-                        </div>
                       ))}
                     </div>
 
@@ -930,6 +1093,7 @@ export default function TasksPage() {
                   </div>
                 )}
               </div>
+              </Fragment>
             );
           })}
         </div>
@@ -1102,7 +1266,8 @@ export default function TasksPage() {
                           <button
                             type="button"
                             onClick={() => handleToggleModalSubtask(index)}
-                            className="text-slate-500 hover:text-blue-400 cursor-pointer shrink-0"
+                            aria-label={st.isDone ? "Mark not done" : "Mark done"}
+                            className="p-1.5 -m-1.5 text-slate-500 hover:text-blue-400 cursor-pointer shrink-0"
                           >
                             {st.isDone ? (
                               <CheckCircle2 className="h-4 w-4 text-emerald-400" />
