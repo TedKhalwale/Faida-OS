@@ -17,31 +17,32 @@ export interface CatalogItem {
   scope: string;
 }
 
+// Business Plan v2.0 §4 price list (26 Nov 2026). Retired names (Social Media Starter/Business/Plus, Creative Partner,
+// Festive packs) are gone; complete brand identity and corporate/e-commerce sites have no published price.
 export const STRATEN_CATALOG: CatalogItem[] = [
-  { name: "Social Media Starter", group: "Social media kits", price: 6000, billing: "ONE_TIME", scope: "10 designed posts, 10 captions, hashtags, brand colours and typography, simple posting schedule, 1 revision round" },
-  { name: "Social Media Business", group: "Social media kits", price: 11000, billing: "ONE_TIME", scope: "20 designed posts, 20 captions, hashtags, 4 content categories, posting calendar, basic profile recommendations, 2 revision rounds" },
-  { name: "Social Media Business Plus", group: "Social media kits", price: 18000, billing: "ONE_TIME", scope: "20 posts, 5 story designs, 3 short video edits (client footage, up to 30 seconds each), 20 captions, hashtags, content calendar, campaign concepts, 2 revision rounds" },
-  { name: "Festive Season Promo Pack", group: "Business kits", price: 7000, billing: "ONE_TIME", scope: "Festive menu or menu insert, 6 promotional posts and WhatsApp status graphics for restaurants, cafés and bakeries. Delivered by 12 December, so the offer closes early" },
-  { name: "Brand Starter Kit", group: "Business kits", price: 8000, billing: "ONE_TIME", scope: "Logo, colour palette, typography, basic brand guidelines, social profile image, 3 branded templates" },
-  { name: "Business Profile Kit", group: "Business kits", price: 6000, billing: "ONE_TIME", scope: "Designed company profile (digital PDF): overview, products and services, contacts" },
+  { name: "Restaurant 30-Day Kit (founding)", group: "Social media kits", price: 9000, billing: "ONE_TIME", scope: "Founding price for the first 5 food clients, until 31 Mar 2027: 20 designed posts, captions in English and Kiswahili with hashtags, posting calendar, 4 content themes, 2 revision rounds. In return: testimonial, portfolio permission and a before/after screenshot" },
+  { name: "Starter Kit", group: "Social media kits", price: 6000, billing: "ONE_TIME", scope: "10 designed posts, captions and hashtags, posting calendar, 1 revision round" },
+  { name: "Starter Kit (monthly)", group: "Social media kits", price: 5500, billing: "MONTHLY", scope: "Starter Kit every month, paid in full in advance, no minimum term" },
+  { name: "30-Day Content Kit", group: "Social media kits", price: 11000, billing: "ONE_TIME", scope: "20 designed posts (about 5 a week), captions and hashtags, posting calendar, 4 content themes, 2 revision rounds, profile clean-up tips. Sold as the Restaurant 30-Day Kit to food businesses" },
+  { name: "30-Day Content Kit (monthly)", group: "Social media kits", price: 10000, billing: "MONTHLY", scope: "30-Day Content Kit every month, paid in full in advance, no minimum term" },
+  { name: "Content + Video Kit", group: "Social media kits", price: 18000, billing: "ONE_TIME", scope: "Everything in the 30-Day Kit, plus 5 story designs and 3 short video edits (up to 30 seconds, from client footage)" },
+  { name: "Content + Video Kit (monthly)", group: "Social media kits", price: 16500, billing: "MONTHLY", scope: "Content + Video Kit every month, paid in full in advance, no minimum term" },
+  { name: "Seasonal Pack", group: "Social media kits", price: 5000, billing: "ONE_TIME", scope: "6 feed posts and 3 story designs with captions and hashtags, 1 revision round (KSh 4,500 as a subscriber add-on). Each pack has its own end date" },
+  { name: "Managed Social Lite", group: "Monthly services", price: 15000, billing: "MONTHLY", scope: "30-Day Kit content, plus scheduling and publishing on Instagram and Facebook, monthly report. No comment or DM monitoring" },
+  { name: "Managed Social Essentials", group: "Monthly services", price: 25000, billing: "MONTHLY", scope: "30-Day Kit content, scheduling and publishing on Instagram and Facebook, comment and DM monitoring twice daily on weekdays, profile upkeep, monthly report and 30-minute review call" },
+  { name: "Managed Social Plus", group: "Monthly services", price: 40000, billing: "MONTHLY", scope: "Content + Video Kit content, publishing on Instagram, Facebook and TikTok, comment and DM handling twice daily on weekdays, campaign planning for one offer a month, monthly report and review call" },
+  { name: "Ads management add-on", group: "Monthly services", price: 10000, billing: "MONTHLY", startingFrom: true, scope: "Set-up and management of Meta boosts or ads with a weekly check, Managed Social clients only. Ad spend paid by the client to Meta or TikTok" },
+  { name: "Website Maintenance", group: "Monthly services", price: 3000, billing: "MONTHLY", scope: "Monthly website maintenance" },
   { name: "Menu Design Kit", group: "Business kits", price: 5000, billing: "ONE_TIME", scope: "Designed menu (up to 2 pages or 40 items, KSh 1,500 per extra page), digital menu, print-ready PDF, optional QR menu, promotional artwork" },
-  { name: "Social Media Makeover", group: "Business kits", price: 7500, billing: "ONE_TIME", scope: "Profile and cover redesign, bio optimisation, highlight covers, 3 introductory posts, recommendations" },
-  { name: "Product Catalogue Kit", group: "Business kits", price: 6000, billing: "ONE_TIME", scope: "Catalogue design, product descriptions from client info, categories and pricing, digital PDF" },
   { name: "Business Flyer Kit", group: "Business kits", price: 3000, billing: "ONE_TIME", scope: "Business flyer design" },
+  { name: "Brand Starter Kit", group: "Business kits", price: 8000, billing: "ONE_TIME", scope: "Logo, colour palette, typography, basic brand guidelines, social profile image, 3 branded templates" },
+  { name: "Social Media Makeover", group: "Business kits", price: 7500, billing: "ONE_TIME", scope: "Profile and cover redesign, bio optimisation, highlight covers, 3 introductory posts, recommendations" },
+  { name: "Business Profile Kit", group: "Business kits", price: 6000, billing: "ONE_TIME", scope: "Designed company profile (digital PDF): overview, products and services, contacts" },
+  { name: "Product Catalogue Kit", group: "Business kits", price: 6000, billing: "ONE_TIME", scope: "Catalogue design, product descriptions from client info, categories and pricing, digital PDF" },
   { name: "Corporate Stationery Kit", group: "Business kits", price: 5000, billing: "ONE_TIME", scope: "Corporate stationery set" },
   { name: "Logo Design", group: "Branding & digital", price: 5000, billing: "ONE_TIME", scope: "Logo design" },
-  { name: "Complete Brand Identity", group: "Branding & digital", price: 20000, billing: "ONE_TIME", startingFrom: true, scope: "Full brand identity system" },
-  { name: "Company Profile Design", group: "Branding & digital", price: 10000, billing: "ONE_TIME", scope: "Company profile design" },
   { name: "Landing Page", group: "Branding & digital", price: 12000, billing: "ONE_TIME", startingFrom: true, scope: "Landing page" },
-  { name: "Business Website", group: "Branding & digital", price: 25000, billing: "ONE_TIME", startingFrom: true, scope: "Business website (final quote by pages, features, hosting and support)" },
-  { name: "Corporate Website", group: "Branding & digital", price: 45000, billing: "ONE_TIME", startingFrom: true, scope: "Corporate website" },
-  { name: "E-commerce Website", group: "Branding & digital", price: 60000, billing: "ONE_TIME", startingFrom: true, scope: "E-commerce website" },
-  { name: "Website Maintenance", group: "Monthly services", price: 3000, billing: "MONTHLY", scope: "Monthly website maintenance" },
-  { name: "Creative Partner Lite", group: "Monthly services", price: 8000, billing: "MONTHLY", scope: "16 designs, 16 captions, monthly content calendar, 1 revision round. 3-month minimum, paid monthly in advance" },
-  { name: "Creative Partner Growth", group: "Monthly services", price: 15000, billing: "MONTHLY", scope: "20 designs, 3 short video edits, captions and hashtags, content calendar, 2 campaign concepts, 2 revision rounds. 3-month minimum" },
-  { name: "Creative Partner Pro", group: "Monthly services", price: 25000, billing: "MONTHLY", scope: "24 designs, 4 video edits, captions and hashtags, monthly strategy, scheduling, basic performance report. 3-month minimum" },
-  { name: "Social media management", group: "Monthly services", price: 20000, billing: "MONTHLY", startingFrom: true, scope: "Account admin, publishing, community engagement, campaign coordination, basic reporting" },
-  { name: "Digital marketing management", group: "Monthly services", price: 25000, billing: "MONTHLY", startingFrom: true, scope: "Channel management and reporting (ad spend paid by the client)" },
+  { name: "Business Website", group: "Branding & digital", price: 25000, billing: "ONE_TIME", startingFrom: true, scope: "Business website (final quote by pages, features, hosting and support; above KSh 25,000 needs a written scope first)" },
 ];
 
 export interface PlanTask {
@@ -197,7 +198,7 @@ export const STRATEN_PROFILE = {
   firstMilestoneTarget: 5,
   firstMilestoneEarly: { target: 3, by: "31 December 2026", label: "Paying customers by 31 December" },
   firstMilestoneBy: "31 January 2027",
-  note: "For the first 90 days, proactive outreach covers two segments only: restaurants and hospitality, and real estate.",
+  note: "Outreach goes to Nairobi restaurants, cafés, bakeries and food businesses only. Other segments, real estate included, are inbound only until the 31 March 2027 gate.",
 };
 
 export const STRATEN_DIVISIONS = [
