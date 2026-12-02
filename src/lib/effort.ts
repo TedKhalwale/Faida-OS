@@ -19,6 +19,7 @@ export interface RawEffortTask {
   priority: string;
   isAcademic: boolean;
   dueDate?: string | null; // ISO
+  pickedToday?: boolean; // one of Today's three
 }
 
 export interface EvaluatedEffortTask {
@@ -32,6 +33,7 @@ export interface EvaluatedEffortTask {
   action: EffortAction;
   actionReason: string;
   essential: boolean;
+  pickedToday?: boolean;
 }
 
 /** Typical energy by hour of the day (0-23, in the user's own time). Used until your own check-ins say otherwise. */
@@ -66,8 +68,8 @@ export function capacityFor(energy: number): number {
 }
 
 /** Urgent, or due by the end of today (overdue included). */
-export function isEssential(t: Pick<RawEffortTask, "priority" | "dueDate">, endOfDayMs: number): boolean {
-  if (t.priority === "URGENT") return true;
+export function isEssential(t: Pick<RawEffortTask, "priority" | "dueDate" | "pickedToday">, endOfDayMs: number): boolean {
+  if (t.priority === "URGENT" || t.pickedToday) return true;
   if (!t.dueDate) return false;
   const due = new Date(t.dueDate).getTime();
   return Number.isFinite(due) && due < endOfDayMs;
@@ -121,6 +123,7 @@ export function evaluateTasks(
       action,
       actionReason,
       essential,
+      pickedToday: !!t.pickedToday,
     };
   });
 }
@@ -162,13 +165,13 @@ export function pickNextStep(
   const byImportance = (a: EvaluatedEffortTask, b: EvaluatedEffortTask) => {
     const dueA = a.dueDate ? new Date(a.dueDate).getTime() : Infinity;
     const dueB = b.dueDate ? new Date(b.dueDate).getTime() : Infinity;
-    return priorityRank(a.priority) - priorityRank(b.priority) || dueA - dueB || b.energyCost - a.energyCost;
+    return Number(!!b.pickedToday) - Number(!!a.pickedToday) || priorityRank(a.priority) - priorityRank(b.priority) || dueA - dueB || b.energyCost - a.energyCost;
   };
 
   const essentials = pool.filter((t) => t.essential).sort(byImportance);
   const fits = essentials.find((t) => t.energyCost <= cap);
   if (fits) {
-    return { task: fits, mode: "FULL", why: "It has to be done today and it fits the energy you have." };
+    return { task: fits, mode: "FULL", why: fits.pickedToday ? "One of your three for today, and it fits the energy you have." : "It has to be done today and it fits the energy you have." };
   }
   if (essentials.length > 0) {
     const lightest = [...essentials].sort((a, b) => a.energyCost - b.energyCost)[0];

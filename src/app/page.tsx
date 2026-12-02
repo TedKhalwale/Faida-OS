@@ -26,16 +26,10 @@ import { getActiveOfflineUser, getCachedOfflineData, offlineFetch } from "@/lib/
 import { BriefingCard } from "@/components/dashboard/BriefingCard";
 import { RightNowCard } from "@/components/today/RightNow";
 import { BusinessPulse } from "@/components/dashboard/BusinessPulse";
+import { TodaysThree, type DashboardTask } from "@/components/dashboard/TodaysThree";
 import type { Briefing } from "@/lib/briefing";
 
-interface TaskItem {
-  id: string;
-  title: string;
-  priority: string;
-  estimatedMinutes: number;
-  status: string;
-  project?: { name: string } | null;
-}
+type TaskItem = DashboardTask;
 
 interface ProjectItem {
   id: string;
@@ -381,7 +375,7 @@ export default function DashboardPage() {
         menuData,
         briefingData,
       ] = await Promise.all([
-        offlineFetch("/api/tasks?status=TODO", { cache: "no-store", cacheKey: "dashboard_tasks" })
+        offlineFetch("/api/tasks", { cache: "no-store", cacheKey: "dashboard_tasks" })
           .then((r: any) => r.json())
           .catch(() => ({ success: false })),
         offlineFetch("/api/attention", { cache: "no-store", cacheKey: "dashboard_attention" })
@@ -444,8 +438,6 @@ export default function DashboardPage() {
     return () => window.removeEventListener("faida-sync-completed", handleSync);
   }, []);
 
-  const topPriorityTask = tasks[0];
-  const upcomingQueue = tasks.slice(1, 4);
   const activeProjects = projects.filter((p) => p.status === "ACTIVE");
   const displayProjects =
     activeProjects.length > 0 ? activeProjects.slice(0, 4) : projects.slice(0, 4);
@@ -493,77 +485,9 @@ export default function DashboardPage() {
 
       {/* PRIMARY ROW: Tasks Focus, Active Projects, Finance */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
-        {/* 1. Today's Focus & Tasks Queue */}
-        <div className="rounded-xl bg-slate-900/60 border border-slate-800 p-4 sm:p-5 space-y-4 flex flex-col justify-between">
-          <div className="space-y-4">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <div className="h-2 w-2 rounded-full bg-red-500" />
-                <h2 className="text-xs font-bold uppercase tracking-wider text-slate-300">
-                  Top Priority Focus
-                </h2>
-              </div>
-              {topPriorityTask && (
-                <span className="text-[11px] text-slate-400 font-mono">
-                  {topPriorityTask.estimatedMinutes}m est
-                </span>
-              )}
-            </div>
-
-            {isLoading ? (
-              <div className="py-8 text-center text-xs text-slate-500">
-                <Loader2 className="h-4 w-4 animate-spin mx-auto mb-1 text-blue-400" />
-                Loading focus queue...
-              </div>
-            ) : topPriorityTask ? (
-              <Link
-                href="/tasks"
-                className="p-3.5 rounded-xl bg-red-500/10 border border-red-500/20 block hover:border-red-500/40 transition-colors group"
-              >
-                <div className="text-xs font-semibold text-red-200 group-hover:text-white transition-colors">
-                  {topPriorityTask.title}
-                </div>
-                <p className="text-[11px] text-red-300/80 mt-1">
-                  Project: {topPriorityTask.project?.name || "General"} • Priority:{" "}
-                  {topPriorityTask.priority}
-                </p>
-              </Link>
-            ) : (
-              <div className="p-4 rounded-xl bg-slate-950 text-xs text-slate-500 text-center">
-                All tasks completed! Capture more via `Ctrl + K`.
-              </div>
-            )}
-
-            <div className="space-y-2 pt-2 border-t border-slate-800/80">
-              <div className="flex items-center justify-between">
-                <span className="text-[11px] font-medium text-slate-400 uppercase tracking-wider">
-                  Upcoming Queue
-                </span>
-                <Link href="/tasks" className="text-[11px] text-blue-400 hover:underline">
-                  View All ({tasks.length})
-                </Link>
-              </div>
-              {upcomingQueue.length > 0 ? (
-                <ul className="space-y-2 text-xs">
-                  {upcomingQueue.map((q) => (
-                    <li key={q.id}>
-                      <Link
-                        href="/tasks"
-                        className="flex items-center justify-between p-2 rounded-lg bg-slate-800/40 hover:bg-slate-800/70 text-slate-300 transition-colors"
-                      >
-                        <span className="truncate pr-2">{q.title}</span>
-                        <span className="text-[10px] text-slate-400 font-mono shrink-0">
-                          {q.estimatedMinutes}m
-                        </span>
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
-              ) : (
-                <div className="text-[11px] text-slate-600 italic">Queue is clear</div>
-              )}
-            </div>
-          </div>
+        {/* 1. Today's three and what comes next */}
+        <div className="rounded-xl bg-slate-900/60 border border-slate-800 p-4 sm:p-5">
+          <TodaysThree tasks={tasks} loading={isLoading} onChanged={loadData} />
         </div>
 
         {/* 2. Active Projects */}

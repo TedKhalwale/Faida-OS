@@ -4,6 +4,8 @@ import { getCurrentUser } from "@/lib/auth";
 import { spawnNextRecurrence } from "@/lib/recurrence";
 import { touchProject } from "@/lib/projectActivity";
 import { resolveMilestoneLink } from "@/lib/milestoneLink";
+import { TODAYS_THREE } from "@/lib/taskFocus";
+import { zonedDateKey, zonedNow, zonedTime } from "@/lib/tz";
 import { PRIORITIES, RECURRENCES, TASK_STATUSES, ValidationError, badRequest, date, must, notFound, num, oneOf, ownedId, readBody, str } from "@/lib/validate";
 
 export const dynamic = "force-dynamic";
@@ -100,9 +102,21 @@ async function handleUpdate(
       isAcademic,
       courseId,
       subtasks,
+      pickedToday,
     } = body;
 
     const dataToUpdate: any = {};
+    // Today's three: a pick is the task's scheduledDate set to today (noon, Nairobi); at most three open picks a day
+    if (pickedToday !== undefined) {
+      if (pickedToday) {
+        const local = zonedNow();
+        const picks = await prisma.task.count({
+          where: { userId: user.id, id: { not: id }, status: { notIn: ["DONE", "ARCHIVED"] }, scheduledDate: { gte: local.startOfDay, lt: local.endOfDay } },
+        });
+        if (picks >= TODAYS_THREE) throw new ValidationError(`Today already has ${TODAYS_THREE} tasks. Take one off first.`);
+        dataToUpdate.scheduledDate = zonedTime(zonedDateKey(new Date()), "12:00");
+      } else dataToUpdate.scheduledDate = null;
+    }
     const cleanStatus = status !== undefined ? must(oneOf(status, TASK_STATUSES, { required: true }), "Invalid status") : undefined;
     const cleanTitle = title !== undefined ? must(str(title, { max: 300, required: true }), "Title is required (max 300 characters)") : undefined;
     const cleanDescription = description !== undefined ? must(str(description, { max: 10000 }), "Description is too long") : undefined;

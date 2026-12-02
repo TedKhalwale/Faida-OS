@@ -88,6 +88,7 @@ export async function buildLivePlan(userId: string, p: PlanParams) {
       dueDate: t.dueDate ? t.dueDate.toISOString() : null,
       projectName: t.course ? t.course.code : t.project?.name,
       carriedOver: carried.has(t.id),
+      pickedToday: !!t.scheduledDate && zonedDateKey(t.scheduledDate) === todayKey,
     }));
 
   const toLocalMin = (d: Date) => Math.round((d.getTime() - local.startOfDay.getTime()) / 60000);

@@ -3,7 +3,7 @@ import { prisma } from "@/lib/db";
 import { getCurrentUser } from "@/lib/auth";
 import { ValidationError, badRequest, readBody, safeInt, must, idOf, num, notFound } from "@/lib/validate";
 import { byPriorityThenNewest } from "@/lib/priority";
-import { zonedNow } from "@/lib/tz";
+import { zonedDateKey, zonedNow } from "@/lib/tz";
 import { touchProject } from "@/lib/projectActivity";
 import { spawnNextRecurrence } from "@/lib/recurrence";
 import { sameTimeLater } from "@/lib/agendaMove";
@@ -87,6 +87,7 @@ export async function GET(req: NextRequest) {
       priority: t.priority,
       isAcademic: Boolean(t.isAcademic),
       dueDate: t.dueDate ? t.dueDate.toISOString() : null,
+      pickedToday: !!t.scheduledDate && zonedDateKey(t.scheduledDate) === zonedDateKey(new Date()),
     }));
 
     const tasks = evaluateTasks(rawTasks, currentEnergy, isLazyMode, local.endOfDay.getTime());

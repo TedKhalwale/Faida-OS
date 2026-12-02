@@ -18,6 +18,7 @@ export interface PlanTask {
   dueDate?: string | null; // ISO
   projectName?: string | null;
   carriedOver?: boolean; // in yesterday's locked plan but not finished: goes first after due work
+  pickedToday?: boolean; // one of Today's three: goes before everything else
 }
 
 export interface BusyBlock {
@@ -167,11 +168,11 @@ export function buildDayPlan(tasks: PlanTask[], busy: BusyBlock[], opts: PlanOpt
   }
   gaps = gaps.filter((g) => g.end - g.start >= 15).sort((a, b) => a.start - b.start);
 
-  // Order: overdue / due today first, then priority, then soonest due, then the shorter task
+  // Order: Today's three, then overdue / due today, then priority, then soonest due, then the shorter task
   const isDueToday = (t: PlanTask) => (t.dueDate ? new Date(t.dueDate).getTime() < opts.endOfDayMs : false);
   const isOverdue = (t: PlanTask) => (t.dueDate ? new Date(t.dueDate).getTime() < opts.endOfDayMs - 86400000 : false);
   const ordered = [...tasks].sort((a, b) => {
-    const rank = (t: PlanTask) => (isOverdue(t) ? 0 : isDueToday(t) ? 1 : t.carriedOver ? 2 : 3);
+    const rank = (t: PlanTask) => (t.pickedToday ? -1 : isOverdue(t) ? 0 : isDueToday(t) ? 1 : t.carriedOver ? 2 : 3);
     const dueA = a.dueDate ? new Date(a.dueDate).getTime() : Infinity;
     const dueB = b.dueDate ? new Date(b.dueDate).getTime() : Infinity;
     return (
@@ -242,6 +243,7 @@ export function buildDayPlan(tasks: PlanTask[], busy: BusyBlock[], opts: PlanOpt
     const requested = Math.min(Math.max(task.estimatedMinutes || 30, 5), 240);
     placedParts.forEach((p, i) => {
       const why: string[] = [];
+      if (task.pickedToday) why.push("One of today's three");
       if (isOverdue(task)) why.push("Overdue");
       else if (isDueToday(task)) why.push("Due today");
       else if (task.carriedOver) why.push("Carried over from yesterday");

@@ -18,9 +18,11 @@ import {
   Calendar,
   Save,
   Search,
+  Star,
 } from "lucide-react";
 import { formatDate } from "@/lib/utils";
 import { nairobiToday } from "@/lib/dueDay";
+import { FOCUS_SECTIONS, PER_PROJECT, TODAYS_THREE, dayKeyOf, focusSort, isPickedToday, limitPerProject, sectionOf as focusSectionOf } from "@/lib/taskFocus";
 import { offlineFetch, cacheOfflineData, getCachedOfflineData } from "@/lib/offlineSync";
 
 interface SubtaskItem {
@@ -51,6 +53,7 @@ interface TaskItem {
   projectId?: string | null;
   project?: { id: string; name: string; color?: string | null } | null;
   milestone?: { id: string; title: string } | null;
+  scheduledDate?: string | null;
   subtasks: SubtaskItem[];
 }
 
@@ -220,6 +223,41 @@ export default function TasksPage() {
       });
     } catch (e) {
       console.error("Failed to reschedule:", e);
+    }
+  };
+
+  // Today's three: pick or unpick (the server keeps it to three a day)
+  const [pickError, setPickError] = useState("");
+  const handlePick = async (task: TaskItem) => {
+    const picking = !isPickedToday(task, nairobiToday());
+    if (picking && pickedCount >= TODAYS_THREE) {
+      setPickError(`Today already has ${TODAYS_THREE} tasks. Take one off first.`);
+      return;
+    }
+    setPickError("");
+    const before = task.scheduledDate ?? null;
+    const scheduledDate = picking ? new Date(`${nairobiToday()}T12:00:00+03:00`).toISOString() : null;
+    const apply = (value: string | null) =>
+      setTasks((prev) => {
+        const updated = prev.map((t) => (t.id === task.id ? { ...t, scheduledDate: value } : t));
+        cacheOfflineData("tasks", { success: true, tasks: updated });
+        return updated;
+      });
+    apply(scheduledDate);
+    try {
+      const res = await offlineFetch(`/api/tasks/${task.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ pickedToday: picking }),
+        description: `${picking ? "Add" : "Remove"} "${task.title}" ${picking ? "to" : "from"} today's three`,
+      });
+      const data = await res.json().catch(() => null);
+      if (data && data.success === false) {
+        apply(before);
+        setPickError(data.error || "Could not update today's three");
+      }
+    } catch (e) {
+      console.error("Failed to pick task:", e);
     }
   };
 
@@ -510,40 +548,17 @@ export default function TasksPage() {
   // Only projects that actually have tasks are worth offering in the dropdown
   const projectsWithTasks = projects.filter((pr) => tasks.some((t) => (t.projectId || t.project?.id) === pr.id));
   const scopeCount = { ALL: byStatus.length, PERSONAL: byStatus.filter((t) => !inProject(t)).length, PROJECT: byStatus.filter(inProject).length };
-  // Group by when it is due, most urgent first; finished tasks go last
+  // Shared with the Command Center: Today's three, overdue, due today, next 7 days, later, no date, finished
   const today = nairobiToday();
-  const weekEnd = new Date(Date.parse(today) + 7 * 86_400_000).toISOString().slice(0, 10);
-  const SECTIONS = [
-    { key: "overdue", label: "Overdue" },
-    { key: "today", label: "Due today" },
-    { key: "week", label: "Next 7 days" },
-    { key: "later", label: "Later" },
-    { key: "none", label: "No due date" },
-    { key: "done", label: "Completed" },
-  ] as const;
-  const sectionOf = (t: TaskItem): (typeof SECTIONS)[number]["key"] => {
-    if (t.status === "DONE") return "done";
-    if (!t.dueDate) return "none";
-    const day = new Date(t.dueDate).toLocaleDateString("en-CA", { timeZone: "Africa/Nairobi" });
-    return day < today ? "overdue" : day === today ? "today" : day <= weekEnd ? "week" : "later";
-  };
+  const sectionOf = (t: TaskItem) => focusSectionOf(t, today);
+  const SECTIONS = FOCUS_SECTIONS;
   const filteredTasks = byStatus.filter((t) => !!projectFilter || scope === "ALL" || (scope === "PROJECT") === inProject(t));
-  const rank = (t: TaskItem) => SECTIONS.findIndex((x) => x.key === sectionOf(t));
-  const sortedTasks = [...filteredTasks].sort((a, b) => rank(a) - rank(b) || (a.dueDate && b.dueDate ? Date.parse(a.dueDate) - Date.parse(b.dueDate) : 0));
-  // Project work can drown everything else: keep each project's next 2 open tasks, plus anything overdue or due today
-  const PER_PROJECT = 2;
+  const sortedTasks = focusSort(filteredTasks, today);
+  // Project work can drown everything else: keep each project's next 2 open tasks (picked, overdue and due today always show)
   const collapsing = nextOnly && scope !== "PERSONAL" && filter !== "DONE" && !needle && !projectFilter;
-  const shownPerProject: Record<string, number> = {};
-  const visibleTasks = collapsing
-    ? sortedTasks.filter((t) => {
-        const pid = t.projectId || t.project?.id;
-        const sec = sectionOf(t);
-        if (!pid || sec === "done" || sec === "overdue" || sec === "today") return true;
-        shownPerProject[pid] = (shownPerProject[pid] || 0) + 1;
-        return shownPerProject[pid] <= PER_PROJECT;
-      })
-    : sortedTasks;
+  const visibleTasks = collapsing ? limitPerProject(sortedTasks, today) : sortedTasks;
   const hiddenCount = sortedTasks.length - visibleTasks.length;
+  const pickedCount = tasks.filter((t) => sectionOf(t) === "picked").length;
   const sectionCount = (key: string) => visibleTasks.filter((t) => sectionOf(t) === key).length;
 
   const getPriorityStyle = (p: string) => {
@@ -832,8 +847,9 @@ export default function TasksPage() {
         )}
       </div>
       <p className="text-[11px] text-slate-400 -mt-2">
-        Finished tasks clear themselves 24 hours after you complete them.
+        Finished tasks clear themselves 24 hours after you complete them. Star up to {TODAYS_THREE} tasks as today&apos;s three ({pickedCount} picked).
       </p>
+      {pickError && <p className="text-xs text-rose-400 -mt-1">{pickError}</p>}
 
       {/* Task List */}
       {isLoading ? (
@@ -858,8 +874,8 @@ export default function TasksPage() {
             return (
               <Fragment key={t.id}>
               {firstInSection && (
-                <h3 className={`text-[11px] font-bold uppercase tracking-wider pt-2 ${section === "overdue" ? "text-rose-400" : section === "today" ? "text-amber-400" : "text-slate-400"}`}>
-                  {SECTIONS.find((x) => x.key === section)!.label} ({sectionCount(section)})
+                <h3 className={`text-[11px] font-bold uppercase tracking-wider pt-2 ${section === "picked" ? "text-emerald-400" : section === "overdue" ? "text-rose-400" : section === "today" ? "text-amber-400" : "text-slate-400"}`}>
+                  {SECTIONS.find((x) => x.key === section)!.label} ({section === "picked" ? `${sectionCount(section)} of ${TODAYS_THREE}` : sectionCount(section)})
                 </h3>
               )}
               <div
@@ -961,7 +977,7 @@ export default function TasksPage() {
                             </span>
                           </>
                         )}
-                        {!isDone && (section === "overdue" || section === "today") && (
+                        {!isDone && !!t.dueDate && dayKeyOf(t.dueDate) <= today && (
                           <span className="flex items-center gap-1 shrink-0 font-sans">
                             {([["Tomorrow", 1], ["Next week", 7]] as const).map(([label, days]) => (
                               <button
@@ -999,6 +1015,18 @@ export default function TasksPage() {
                     >
                       {t.priority}
                     </span>
+
+                    {!isDone && (
+                      <button
+                        onClick={() => handlePick(t)}
+                        className={`p-1.5 hover:bg-slate-800 rounded-lg transition-colors cursor-pointer ${section === "picked" ? "text-emerald-400" : "text-slate-500 hover:text-emerald-400"}`}
+                        title={section === "picked" ? "Remove from today's three" : "Add to today's three"}
+                        aria-label={section === "picked" ? "Remove from today's three" : "Add to today's three"}
+                        aria-pressed={section === "picked"}
+                      >
+                        <Star className="h-3.5 w-3.5" fill={section === "picked" ? "currentColor" : "none"} />
+                      </button>
+                    )}
 
                     {/* Edit Task Button */}
                     <button
