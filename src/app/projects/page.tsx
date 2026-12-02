@@ -19,7 +19,8 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { formatDate } from "@/lib/utils";
-import { dueDay, daysUntil, dueLabel } from "@/lib/dueDay";
+import { dueDay, daysUntil, dueLabel, nairobiToday } from "@/lib/dueDay";
+import { sectionOf } from "@/lib/taskFocus";
 import { PROJECT_TEMPLATES, spreadDueDates } from "@/lib/projectTemplates";
 
 import { offlineFetch } from "@/lib/offlineSync";
@@ -47,6 +48,7 @@ interface ProjectItem {
   staleDays?: number | null;
   nextAction?: { id: string; title: string; priority: string; dueDate: string | null; overdue: boolean; inProgress: boolean } | null;
   nextMilestone?: { id: string; title: string; dueDate: string | null; overdue: boolean } | null;
+  tasks?: { status: string; dueDate?: string | null; scheduledDate?: string | null }[];
 }
 
 const COLOR_PRESETS = [
@@ -69,6 +71,7 @@ export default function ProjectsPage() {
   const [projects, setProjects] = useState<ProjectItem[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [statusFilter, setStatusFilter] = useState("ALL");
+  const [sortBy, setSortBy] = useState<"NEEDS" | "RECENT">("NEEDS");
   const [searchQuery, setSearchQuery] = useState("");
   const [view, setView] = useState<"cards" | "roadmap">("cards");
 
@@ -234,6 +237,25 @@ export default function ProjectsPage() {
     }
   };
 
+  // What each project needs from you: overdue work (tasks or milestones), and work due in the next 7 days
+  const today = nairobiToday();
+  const needs = (p: ProjectItem) => {
+    const open = (p.tasks || []).filter((t) => t.status !== "DONE" && t.status !== "ARCHIVED");
+    const due = open.map((t) => sectionOf({ ...t, scheduledDate: null }, today));
+    const ms = p.milestones.filter((m) => !m.isDone && m.dueDate).map((m) => daysUntil(dueDay(m.dueDate)));
+    return {
+      overdue: due.filter((x) => x === "overdue").length + ms.filter((d) => d < 0).length,
+      soon: due.filter((x) => x === "today" || x === "week").length + ms.filter((d) => d >= 0 && d <= 7).length,
+    };
+  };
+  const needRank = (p: ProjectItem) => {
+    if (p.status === "COMPLETED") return 5;
+    if (p.status === "PAUSED") return 4;
+    const n = needs(p);
+    // Due-this-week beats stalled: many stalled projects are parked ideas, not work waiting on you now
+    return n.overdue > 0 ? 0 : n.soon > 0 ? 1 : p.staleDays != null ? 2 : 3;
+  };
+
   const filteredProjects = projects.filter((p) => {
     if (statusFilter !== "ALL" && p.status !== statusFilter) return false;
     if (searchQuery.trim()) {
@@ -244,6 +266,10 @@ export default function ProjectsPage() {
     }
     return true;
   });
+  if (sortBy === "NEEDS") {
+    const pos = new Map(projects.map((p, i) => [p.id, i]));
+    filteredProjects.sort((a, b) => needRank(a) - needRank(b) || needs(b).overdue - needs(a).overdue || pos.get(a.id)! - pos.get(b.id)!);
+  }
 
   // Roadmap: every unfinished milestone and project deadline across the projects shown, soonest first.
   interface RoadmapRow {
@@ -311,6 +337,16 @@ export default function ProjectsPage() {
               className="w-full bg-slate-900/80 border border-slate-800 rounded-xl pl-9 pr-4 py-2 text-xs text-slate-200 placeholder:text-slate-500 focus:outline-none focus:border-blue-500"
             />
           </div>
+
+          <select
+            value={sortBy}
+            onChange={(e) => setSortBy(e.target.value as "NEEDS" | "RECENT")}
+            aria-label="Sort projects"
+            className="bg-slate-900/80 border border-slate-800 rounded-xl px-3 py-2 text-xs text-slate-200 focus:outline-none focus:border-blue-500"
+          >
+            <option value="NEEDS">Needs me first</option>
+            <option value="RECENT">Recently updated</option>
+          </select>
 
           {/* Status Pills */}
           <div className="flex items-center gap-1.5 overflow-x-auto pb-1 text-xs">
@@ -520,6 +556,17 @@ export default function ProjectsPage() {
                     }}
                   />
                 </div>
+
+                {(() => {
+                  const n = needs(proj);
+                  if (proj.status === "COMPLETED" || (n.overdue === 0 && n.soon === 0)) return null;
+                  return (
+                    <div className="flex flex-wrap gap-1.5 text-[11px] font-semibold">
+                      {n.overdue > 0 && <span className="px-2 py-0.5 rounded-lg bg-rose-500/10 border border-rose-500/20 text-rose-300">{n.overdue} overdue</span>}
+                      {n.soon > 0 && <span className="px-2 py-0.5 rounded-lg bg-amber-500/10 border border-amber-500/20 text-amber-300">{n.soon} due this week</span>}
+                    </div>
+                  );
+                })()}
 
                 {proj.staleDays != null && (
                   <div className="flex items-center gap-2 px-3 py-2 rounded-xl bg-amber-500/10 border border-amber-500/20 text-[11px] text-amber-300">

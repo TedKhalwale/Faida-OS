@@ -19,6 +19,7 @@ import {
   Save,
   Search,
   Star,
+  Repeat,
 } from "lucide-react";
 import { formatDate } from "@/lib/utils";
 import { nairobiToday } from "@/lib/dueDay";
@@ -144,6 +145,17 @@ export default function TasksPage() {
     }
   };
 
+  // Tasks pushed to later 3+ times and still open
+  const [stuck, setStuck] = useState<{ id: string; title: string; defers: number; project?: { name: string } | null }[]>([]);
+  const [stuckBusy, setStuckBusy] = useState<string | null>(null);
+  const fetchStuck = async () => {
+    try {
+      const res = await offlineFetch("/api/tasks/stuck", { cache: "no-store", cacheKey: "tasks_stuck", quiet: true });
+      const data = await res.json();
+      if (data.success) setStuck(data.stuck || []);
+    } catch {}
+  };
+
   const fetchProjects = async () => {
     try {
       const res = await offlineFetch("/api/projects", { cache: "no-store", cacheKey: "projects" });
@@ -173,6 +185,7 @@ export default function TasksPage() {
 
     fetchTasks();
     fetchProjects();
+    fetchStuck();
 
     const handleSyncRefresh = () => {
       fetchTasks();
@@ -258,6 +271,29 @@ export default function TasksPage() {
       }
     } catch (e) {
       console.error("Failed to pick task:", e);
+    }
+  };
+
+  const handleStuckDrop = async (id: string, title: string) => {
+    if (!confirm(`Drop "${title}"? It is archived, not deleted, and counted as dropped in your weekly review.`)) return;
+    setStuckBusy(id);
+    try {
+      await offlineFetch("/api/effort", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "DROP", taskId: id }),
+        description: `Drop "${title}"`,
+      });
+      setStuck((prev) => prev.filter((x) => x.id !== id));
+      setTasks((prev) => {
+        const updated = prev.filter((t) => t.id !== id);
+        cacheOfflineData("tasks", { success: true, tasks: updated });
+        return updated;
+      });
+    } catch (e) {
+      console.error("Failed to drop task:", e);
+    } finally {
+      setStuckBusy(null);
     }
   };
 
@@ -850,6 +886,48 @@ export default function TasksPage() {
         Finished tasks clear themselves 24 hours after you complete them. Star up to {TODAYS_THREE} tasks as today&apos;s three ({pickedCount} picked).
       </p>
       {pickError && <p className="text-xs text-rose-400 -mt-1">{pickError}</p>}
+      {stuck.length > 0 && filter !== "DONE" && (
+        <details className="rounded-xl border border-amber-500/20 bg-amber-500/5 p-3 group">
+          <summary className="cursor-pointer list-none flex items-center gap-2 text-xs font-semibold text-amber-300">
+            <Repeat className="h-3.5 w-3.5" /> Keeps getting pushed ({stuck.length})
+            <span className="font-normal text-slate-400">: do it today, break it into steps, or drop it</span>
+          </summary>
+          <ul className="mt-3 space-y-2">
+            {stuck.map((s) => {
+              const task = tasks.find((t) => t.id === s.id);
+              return (
+                <li key={s.id} className="flex flex-wrap items-center gap-2 p-2.5 rounded-lg bg-slate-950/50 border border-slate-800">
+                  <div className="min-w-0 flex-1">
+                    <div className="text-xs font-semibold text-slate-200 break-words">{s.title}</div>
+                    <div className="text-[10px] text-slate-500">
+                      Pushed {s.defers} times{s.project ? ` • ${s.project.name}` : ""}
+                    </div>
+                  </div>
+                  <div className="flex flex-wrap gap-1.5 text-[11px]">
+                    {task && !isPickedToday(task, today) && (
+                      <button onClick={() => handlePick(task)} className="px-2 py-1 rounded border border-emerald-500/30 text-emerald-300 hover:bg-emerald-500/10 cursor-pointer">
+                        Do it today
+                      </button>
+                    )}
+                    {task && (
+                      <button onClick={() => openEditModal(task)} className="px-2 py-1 rounded border border-slate-700 text-slate-300 hover:text-white cursor-pointer" title="Add checklist steps so the first one is small">
+                        Break it down
+                      </button>
+                    )}
+                    <button
+                      onClick={() => handleStuckDrop(s.id, s.title)}
+                      disabled={stuckBusy === s.id}
+                      className="px-2 py-1 rounded border border-slate-700 text-slate-400 hover:text-rose-300 hover:border-rose-500/40 cursor-pointer disabled:opacity-50"
+                    >
+                      {stuckBusy === s.id ? "Dropping..." : "Drop"}
+                    </button>
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        </details>
+      )}
 
       {/* Task List */}
       {isLoading ? (
