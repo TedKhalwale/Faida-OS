@@ -835,8 +835,8 @@ export default function TasksPage() {
           {tasks.filter((t) => t.status !== "DONE").length} pending
         </span>
       </div>
-      <div className="flex flex-wrap items-center gap-2">
-        <div className="relative flex-1 min-w-[12rem]">
+      <div className="flex items-center gap-2">
+        <div className="relative flex-1 min-w-0">
           <Search className="h-3.5 w-3.5 text-slate-500 absolute left-3 top-1/2 -translate-y-1/2" />
           <input
             value={query}
@@ -848,7 +848,7 @@ export default function TasksPage() {
         <select
           value={projectFilter}
           onChange={(e) => setProjectFilter(e.target.value)}
-          className="bg-slate-950 border border-slate-700 rounded-lg px-3 py-1.5 text-xs text-slate-200 focus:outline-none focus:border-blue-500 max-w-[14rem]"
+          className="bg-slate-950 border border-slate-700 rounded-lg px-2 sm:px-3 py-1.5 text-xs text-slate-200 focus:outline-none focus:border-blue-500 w-[38%] sm:w-auto max-w-[14rem]"
           aria-label="Filter by project"
         >
           <option value="">All projects</option>
@@ -860,22 +860,26 @@ export default function TasksPage() {
         </select>
       </div>
       <div className="flex flex-wrap items-center gap-2 -mt-1">
-        <span className="text-[11px] text-slate-500">Show</span>
-        {([["ALL", "Everything"], ["PERSONAL", "Not in a project"], ["PROJECT", "Project tasks"]] as const).map(([key, label]) => (
+        <div className="flex items-center gap-1.5 sm:gap-2 overflow-x-auto -mx-1 px-1 max-w-full">
+        <span className="text-[11px] text-slate-500 shrink-0">Show</span>
+        {([["ALL", "Everything", "All"], ["PERSONAL", "Not in a project", "Mine"], ["PROJECT", "Project tasks", "Projects"]] as const).map(([key, label, short]) => (
           <button
             key={key}
             onClick={() => chooseScope(key)}
-            className={`px-3 py-1 rounded-lg text-xs font-medium transition-colors cursor-pointer ${
+            title={label}
+            className={`shrink-0 whitespace-nowrap px-2.5 sm:px-3 py-1 rounded-lg text-xs font-medium transition-colors cursor-pointer ${
               scope === key ? "bg-blue-600/15 text-blue-400 border border-blue-500/30" : "text-slate-400 hover:text-slate-200"
             }`}
           >
-            {label} ({scopeCount[key]})
+            <span className="sm:hidden">{short}</span>
+            <span className="hidden sm:inline">{label}</span> ({scopeCount[key]})
           </button>
         ))}
+        </div>
         {scope !== "PERSONAL" && filter !== "DONE" && !needle && !projectFilter && (
           <button
             onClick={toggleNextOnly}
-            className="ml-auto px-3 py-1 rounded-lg text-xs font-medium text-slate-300 border border-slate-700 hover:text-white cursor-pointer"
+            className="sm:ml-auto px-3 py-1 rounded-lg text-xs font-medium text-slate-300 border border-slate-700 hover:text-white cursor-pointer"
             title="Show only the next few tasks of each project, so project work does not bury everything else"
           >
             {nextOnly ? `Next ${PER_PROJECT} per project${hiddenCount > 0 ? `, ${hiddenCount} hidden: show all` : ""}` : `Showing all: limit to next ${PER_PROJECT} per project`}
@@ -883,7 +887,7 @@ export default function TasksPage() {
         )}
       </div>
       <p className="text-[11px] text-slate-400 -mt-2">
-        Finished tasks clear themselves 24 hours after you complete them. Star up to {TODAYS_THREE} tasks as today&apos;s three ({pickedCount} picked).
+        <span className="hidden sm:inline">Finished tasks clear themselves 24 hours after you complete them. </span>Star up to {TODAYS_THREE} tasks as today&apos;s three ({pickedCount} picked).
       </p>
       {pickError && <p className="text-xs text-rose-400 -mt-1">{pickError}</p>}
       {stuck.length > 0 && filter !== "DONE" && (
@@ -964,8 +968,8 @@ export default function TasksPage() {
                 }`}
               >
                 {/* Main Task Row */}
-                <div className="p-3 sm:p-4 flex items-center justify-between gap-2.5 sm:gap-4">
-                  <div className="flex items-center gap-2.5 sm:gap-3.5 flex-1 min-w-0">
+                <div className="p-3 sm:p-4 flex flex-wrap sm:flex-nowrap items-start sm:items-center justify-between gap-x-2.5 gap-y-1.5 sm:gap-4">
+                  <div className="flex items-start sm:items-center gap-2.5 sm:gap-3.5 flex-1 min-w-0">
                     {/* Toggle Done Button */}
                     <button
                       onClick={() => handleToggleDone(t)}
@@ -1001,7 +1005,7 @@ export default function TasksPage() {
                       <div className="flex items-center gap-2 flex-wrap">
                         <span
                           onClick={() => openEditModal(t)}
-                          className={`text-xs font-semibold cursor-pointer hover:text-blue-400 transition-colors ${
+                          className={`text-xs font-semibold leading-snug break-words cursor-pointer hover:text-blue-400 transition-colors ${
                             isDone ? "line-through text-slate-500" : "text-slate-100"
                           }`}
                         >
@@ -1025,22 +1029,20 @@ export default function TasksPage() {
                         </p>
                       )}
 
-                      <div className="flex items-center gap-1.5 sm:gap-2 text-[10px] text-slate-500 font-mono mt-1 flex-wrap">
+                      <div className="flex items-center gap-x-3 gap-y-1 text-[10px] text-slate-500 font-mono mt-1 flex-wrap">
                         {t.project && (
-                          <span className="text-blue-400 flex items-center gap-1 shrink-0">
-                            <FolderGit2 className="h-2.5 w-2.5" />
+                          <span className="text-blue-400 flex items-center gap-1 min-w-0 break-words">
+                            <FolderGit2 className="h-2.5 w-2.5 shrink-0" />
                             {t.project.name}
-                            {t.milestone && <span className="text-slate-400 truncate">/ {t.milestone.title}</span>}
+                            {t.milestone && <span className="text-slate-400">/ {t.milestone.title}</span>}
                           </span>
                         )}
-                        <span>•</span>
                         <span className="flex items-center gap-1 shrink-0">
                           <Clock className="h-2.5 w-2.5" />
                           {t.estimatedMinutes}m est
                         </span>
                         {t.actualMinutes > 0 && (
                           <>
-                            <span>•</span>
                             <span className="text-cyan-400 shrink-0">
                               {t.actualMinutes}m spent
                             </span>
@@ -1048,7 +1050,6 @@ export default function TasksPage() {
                         )}
                         {t.dueDate && (
                           <>
-                            <span>•</span>
                             <span className="flex items-center gap-1 shrink-0 text-amber-400/80">
                               <Calendar className="h-2.5 w-2.5" />
                               Due {formatDate(t.dueDate)}
@@ -1070,7 +1071,6 @@ export default function TasksPage() {
                         )}
                         {subtasks.length > 0 && (
                           <>
-                            <span>•</span>
                             <span
                               onClick={() => toggleExpandTask(t.id)}
                               className="text-indigo-400 flex items-center gap-1 shrink-0 cursor-pointer hover:underline"
@@ -1085,7 +1085,7 @@ export default function TasksPage() {
                   </div>
 
                   {/* Actions (Priority, Edit, Delete) */}
-                  <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
+                  <div className="flex items-center justify-between sm:justify-start gap-1.5 sm:gap-2.5 shrink-0 w-full sm:w-auto pl-8 sm:pl-0">
                     <span
                       className={`text-[9px] sm:text-[10px] font-mono px-1.5 sm:px-2 py-0.5 rounded border ${getPriorityStyle(
                         t.priority
@@ -1094,10 +1094,12 @@ export default function TasksPage() {
                       {t.priority}
                     </span>
 
+                    <div className="flex items-center gap-1 sm:gap-2.5">
+
                     {!isDone && (
                       <button
                         onClick={() => handlePick(t)}
-                        className={`p-1.5 hover:bg-slate-800 rounded-lg transition-colors cursor-pointer ${section === "picked" ? "text-emerald-400" : "text-slate-500 hover:text-emerald-400"}`}
+                        className={`p-2 sm:p-1.5 hover:bg-slate-800 rounded-lg transition-colors cursor-pointer ${section === "picked" ? "text-emerald-400" : "text-slate-500 hover:text-emerald-400"}`}
                         title={section === "picked" ? "Remove from today's three" : "Add to today's three"}
                         aria-label={section === "picked" ? "Remove from today's three" : "Add to today's three"}
                         aria-pressed={section === "picked"}
@@ -1109,8 +1111,9 @@ export default function TasksPage() {
                     {/* Edit Task Button */}
                     <button
                       onClick={() => openEditModal(t)}
-                      className="p-1.5 hover:bg-slate-800 rounded-lg text-slate-400 hover:text-blue-400 transition-colors cursor-pointer"
+                      className="p-2 sm:p-1.5 hover:bg-slate-800 rounded-lg text-slate-400 hover:text-blue-400 transition-colors cursor-pointer"
                       title="Edit task and checklist todos"
+                      aria-label="Edit task"
                     >
                       <Edit3 className="h-3.5 w-3.5" />
                     </button>
@@ -1118,11 +1121,13 @@ export default function TasksPage() {
                     {/* Delete Task Button */}
                     <button
                       onClick={() => handleDelete(t.id)}
-                      className="p-1.5 hover:bg-slate-800 rounded-lg text-slate-500 hover:text-rose-400 transition-colors cursor-pointer"
+                      className="p-2 sm:p-1.5 hover:bg-slate-800 rounded-lg text-slate-500 hover:text-rose-400 transition-colors cursor-pointer"
                       title="Delete task"
+                      aria-label="Delete task"
                     >
                       <Trash2 className="h-3.5 w-3.5" />
                     </button>
+                    </div>
                   </div>
                 </div>
 
@@ -1218,14 +1223,15 @@ export default function TasksPage() {
               <button
                 type="button"
                 onClick={closeEditModal}
-                className="p-1 rounded-lg text-slate-400 hover:text-slate-200 hover:bg-slate-800"
+                aria-label="Close"
+                className="p-2 -m-1 rounded-lg text-slate-400 hover:text-slate-200 hover:bg-slate-800 cursor-pointer"
               >
                 <X className="h-4 w-4" />
               </button>
             </div>
 
             {/* Modal Form Body */}
-            <form onSubmit={handleSaveEdit} className="p-4 sm:p-6 overflow-y-auto space-y-5 flex-1">
+            <form onSubmit={handleSaveEdit} className="p-4 sm:p-6 overflow-y-auto overflow-x-hidden space-y-5 flex-1">
               {/* Title */}
               <div className="space-y-1.5">
                 <label className="text-xs font-medium text-slate-300">
@@ -1434,28 +1440,29 @@ export default function TasksPage() {
               </div>
 
               {/* Modal Actions Footer */}
-              <div className="pt-4 border-t border-slate-800 flex items-center justify-between">
+              <div className="pt-4 border-t border-slate-800 flex items-center justify-between gap-2">
                 <button
                   type="button"
                   onClick={() => handleDelete(editingTask.id)}
-                  className="px-3 py-1.5 rounded-xl text-rose-400 hover:bg-rose-500/10 border border-rose-500/30 text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
+                  aria-label="Delete task"
+                  className="shrink-0 whitespace-nowrap px-3 py-2 sm:py-1.5 rounded-xl text-rose-400 hover:bg-rose-500/10 border border-rose-500/30 text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
                 >
                   <Trash2 className="h-3.5 w-3.5" />
-                  <span>Delete Task</span>
+                  <span className="hidden sm:inline">Delete Task</span>
                 </button>
 
                 <div className="flex items-center gap-2">
                   <button
                     type="button"
                     onClick={closeEditModal}
-                    className="px-4 py-2 rounded-xl text-xs text-slate-400 hover:text-slate-200 hover:bg-slate-800 cursor-pointer"
+                    className="whitespace-nowrap px-3 sm:px-4 py-2 rounded-xl text-xs text-slate-400 hover:text-slate-200 hover:bg-slate-800 cursor-pointer"
                   >
                     Cancel
                   </button>
                   <button
                     type="submit"
                     disabled={!editTitle.trim() || isSavingEdit}
-                    className="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                    className="whitespace-nowrap px-3 sm:px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
                   >
                     {isSavingEdit ? (
                       <>
