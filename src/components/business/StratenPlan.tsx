@@ -235,7 +235,7 @@ export function StratenPlan({ business }: { business: BusinessItem }) {
           {planEnded
             ? "The launch roadmap has finished. Time to write the next six-month plan."
             : current
-            ? `You are in ${current.name.toLowerCase()}.`
+            ? `Now: ${current.name}.`
             : upcoming
             ? `The plan starts on ${shortDate(upcoming.start)}.`
             : ""}{" "}
