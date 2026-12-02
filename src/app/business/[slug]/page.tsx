@@ -265,7 +265,7 @@ export default function BusinessCompanyPage({ params }: { params: Promise<{ slug
                     )}
                     {isStraten && (
                       <>
-                        <p className="text-amber-300 font-semibold">{STRATEN_PROFILE.tagline}</p>
+                        <p className="text-amber-300 font-semibold">{STRATEN_PROFILE.oneLine}</p>
                         <p className="text-slate-400">
                           Current focus: the new business plan.{" "}
                           <button onClick={() => choose("plan")} className="text-blue-400 hover:underline cursor-pointer">

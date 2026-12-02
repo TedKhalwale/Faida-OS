@@ -1,12 +1,8 @@
 /**
- * Straten's business plan (Business Plan & Implementation Blueprint, version 2.0, revised 17 November 2026, covering
- * November 2026 to November 2027), kept as data so the Straten page can show it, track the roadmap against today's date
- * and pre-fill clients from the price list. Prices are the plan's proposed TEST prices, not verified market rates.
+ * Straten's business plan (Business Plan v2.0 and Implementation Plan 2026-27, both 26 November 2026, covering
+ * December 2026 to November 2027), kept as data so the Straten page can show it, track the roadmap against today's
+ * date and pre-fill clients from the price list. The vault notes win if this ever disagrees with them.
  */
-
-export const STRATEN_PLAN_VERSION = 2;
-/** Written into the tracking project's description once it follows this version of the plan. */
-export const STRATEN_PLAN_MARKER = "Plan version 2";
 
 export interface CatalogItem {
   name: string;
@@ -49,10 +45,6 @@ export interface PlanTask {
   title: string;
   /** Own due date (YYYY-MM-DD); the phase's end date when missing. */
   due?: string;
-  /** New in version 2: the only tasks added to a project that was made from version 1. */
-  added?: boolean;
-  /** The wording this task had in version 1, so a project made from version 1 can be renamed. */
-  renamedFrom?: string;
 }
 
 export interface Phase {
@@ -62,294 +54,295 @@ export interface Phase {
   end: string;
   tasks: PlanTask[];
   completion: string;
-  /** Run alongside the numbered phases instead of one after another. */
-  parallel?: boolean;
 }
 
-const t = (title: string, extra: Partial<PlanTask> = {}): PlanTask => ({ title, ...extra });
-const added = (title: string, due?: string): PlanTask => ({ title, due, added: true });
+const t = (title: string, due?: string): PlanTask => ({ title, due });
 
+/** Implementation Plan 2026-27. Exam windows (about 1-20 Dec, 10-30 Apr, 10-31 Aug) are blackouts: no outreach, no new deadlines. */
 export const STRATEN_PHASES: Phase[] = [
   {
-    id: "rs",
-    name: "Revenue sprint: sell from day 1",
-    start: "2026-11-17",
-    end: "2026-12-31",
-    parallel: true,
-    tasks: [
-      added("List and personally message 30 warm contacts with a specific offer", "2026-11-23"),
-      added("Offer the Festive Season Promo Pack to restaurants, cafés and bakeries", "2026-12-01"),
-      added("Deliver the Festive Season Promo Packs", "2026-12-12"),
-      added("Pitch real estate prospects with one redesigned listing or brochure page as the hook", "2026-12-28"),
-      added("Reach three paying customers", "2026-12-31"),
-    ],
-    completion: "Three paying customers by 31 December 2026, from existing clients, referrals and warm contacts.",
-  },
-  {
-    id: "p1",
-    name: "Phase 1: Business foundation",
-    start: "2026-11-17",
+    id: "fixes",
+    name: "Quick fixes before exams",
+    start: "2026-11-26",
     end: "2026-11-30",
     tasks: [
-      t("Finalise positioning and messaging"),
-      t("Finalise the five business divisions"),
-      t("Approve the initial service catalogue"),
-      t("Confirm prices and production costs"),
-      t("Confirm priority customer segments"),
-      t("Create quotation and service agreement templates"),
-      t("Establish sales and delivery workflows"),
-      t("Review financial and compliance requirements"),
-      added("Register for eTIMS and open an M-Pesa Till or Paybill in the business name", "2026-11-23"),
-      added("Accountant review: turnover tax or income tax, VAT, withholding tax"),
-      added("Get a written ODPC position for Straten and VersalyLabs"),
-      added("Sign the Straten and VersalyLabs inter-company agreement"),
-      added("Block exam periods in the calendar and accept no project due inside them"),
+      t("Instagram display name \"Straten Agency\" and the content-kit bio, with no sales promises"),
+      t("Website: remove the eTIMS promise, the public /admin/ link and the duplicated hero text"),
+      t("Website: remove the festive packs after their last sale day", "2026-12-01"),
+      t("Start the hours and win/loss sheet and link it in Faida OS"),
+      t("Send Highland Gardens the KSh 3,000 balance reminder (write off if unpaid by 15 Dec)", "2026-12-02"),
+      t("Confirm quotation validity at 14 days"),
     ],
-    completion: "Straten can clearly explain what it sells, who it serves, what it charges and how it delivers.",
+    completion: "Bio and website fixes live, the tracking sheet exists, and the existing client's hours are timed from 1 December.",
   },
   {
-    id: "p2",
-    name: "Phase 2: Product development",
+    id: "exams-dec",
+    name: "December exams: blackout",
     start: "2026-12-01",
-    end: "2026-12-16",
+    end: "2026-12-20",
     tasks: [
-      t("Produce samples for all three social media kits", { renamedFrom: "Produce samples for all four social media kits" }),
-      t("Produce Brand Starter Kit sample"),
-      t("Produce Menu Design Kit sample"),
-      t("Produce Social Media Makeover sample"),
-      t("Create three industry-specific sample collections"),
-      t("Create Business Presence Audit template"),
-      t("Create client briefing forms"),
-      t("Create delivery and revision checklists"),
-      t("Produce the product catalogue PDF"),
+      t("Existing client's work only, batched before the window where possible"),
+      t("Log any income the same day and set aside the 10% tax reserve"),
+      t("Prep only: warm list of 30 names, WhatsApp Business quick replies, re-score the top leads (Outreach Launch Kit)"),
     ],
-    completion: "Every launch product has a finished example, defined deliverables and a price.",
+    completion: "No outreach and no new deadlines. Outreach material is ready for 21 December.",
   },
   {
-    id: "p3",
-    name: "Phase 3: Sales infrastructure",
-    start: "2026-12-17",
-    end: "2026-12-31",
+    id: "break",
+    name: "Break: templates, samples and warm list",
+    start: "2026-12-21",
+    end: "2027-01-04",
     tasks: [
-      t("Update the Straten website"),
-      t("Create product and service pages"),
-      t("Organise the portfolio"),
-      t("Set up WhatsApp Business"),
-      t("Establish lead capture"),
-      t("Set up the sales pipeline"),
-      t("Prepare outreach scripts"),
-      t("Prepare proposal templates"),
-      t("Build the initial prospect database"),
-      added("Set up the do-not-contact list and the opt-out process"),
-      added("Line up a freelance designer on a per-post rate"),
-      added("Confirm Melio is live for at least one pilot restaurant before selling it with Straten"),
+      t("Message the 30-name warm list, one to one", "2026-12-23"),
+      t("Template system: 30-Day Kit templates, client brief, photo guide, QC checklist", "2026-12-31"),
+      t("Design the 9-post restaurant sample grid (labelled \"Sample work\")", "2026-12-31"),
+      t("Website matches the v2 plan: kit ladder, Restaurant 30-Day Kit, Managed Social \"from KSh 15,000\", Also available page", "2026-12-31"),
+      t("Freelancer shortlist of 2-3 with a written 5-post test brief", "2026-12-31"),
+      t("Close the 2026 records for the 31 December year-end", "2026-12-31"),
+      t("Publish the grid and a Restaurant 30-Day Kit highlight on Instagram"),
+      t("Client documents in v2.0 terms: quotation, Payment Terms, Kit Order, Change Request, onboarding form"),
     ],
-    completion: "A prospect can discover Straten, understand an offer, request a quotation and make a purchase.",
+    completion: "A kit can be produced from templates, Instagram shows 9+ fresh posts and the client documents are ready to send.",
   },
   {
-    id: "p4",
-    name: "Phase 4: Commercial launch",
-    start: "2027-01-01",
-    end: "2027-01-30",
+    id: "launch",
+    name: "Launch: outreach and the first client",
+    start: "2027-01-05",
+    end: "2027-01-15",
     tasks: [
-      t("Launch the new Straten positioning"),
-      t("Contact qualified businesses"),
-      t("Deliver preliminary audits"),
-      t("Conduct consultations"),
-      t("Close initial orders"),
-      t("Deliver work professionally"),
-      t("Collect customer feedback"),
-      t("Publish approved portfolio examples"),
-      t("Test referral partnerships"),
-      added("Reach five paying customers", "2027-01-31"),
-      added("Time every project and record contribution per founder hour"),
+      t("Cold outreach to priority restaurants (ICP 75+) with the free Page Check, about 12 contacts a week"),
+      t("One walk-in cluster a fortnight, up to 8 pre-scored venues"),
+      t("WhatsApp one-pager, internal battlecard and discovery script"),
+      t("While a kit is in production, that week's sales hours move to production"),
+      t("Milestone 1: 1 paying client (deposit paid); save a scorecard snapshot", "2027-01-15"),
     ],
-    completion: "Five or more paying customers and evidence of which products generate the strongest interest.",
+    completion: "Ready to sell, with one paying client by 15 January 2027.",
   },
   {
-    id: "p5",
-    name: "Phase 5: Evaluation and optimisation",
-    start: "2027-01-31",
-    end: "2027-02-14",
+    id: "q1",
+    name: "January to March: five clients and the Q1 gate",
+    start: "2027-01-16",
+    end: "2027-03-31",
     tasks: [
-      t("Analyse sales performance"),
-      t("Calculate actual package profitability"),
-      t("Identify the best-performing customer segment"),
-      t("Improve weak products and pricing"),
-      t("Introduce monthly Creative Partner offers"),
-      t("Establish customer retention procedures"),
-      t("Prepare the next six-month plan"),
-      added("Review the two-segment launch focus and decide whether to open outreach to beauty, retail and professional services"),
+      t("Restore the stratenagency.net domain and email from the first new-model deposit"),
+      t("30 days' written notice to the existing client of the new terms", "2027-02-01"),
+      t("Contractor agreement, then 2 paid freelancer test briefs; confirm the rate", "2027-02-10"),
+      t("Accountant engaged: tax regime, filing duties, reserve %, the 2026 return", "2027-02-28"),
+      t("eTIMS onboarding before any invoice claims eTIMS", "2027-02-28"),
+      t("Company bank account and M-Pesa Till/Paybill after the 3rd paying client", "2027-02-28"),
+      t("Milestone 2: 3 paying clients (2+ food), 10+ discovery records, win/loss log running", "2027-02-28"),
+      t("Data-protection position: does ODPC registration apply?", "2027-03-31"),
+      t("Competitor price recheck and the Starter-test decision", "2027-03-31"),
+      t("Q1 gate: 5 clients, first subscriber, KSh 15,000 reserve, 3 testimonials, new-model recurring KSh 9,500+, March revenue KSh 45,000+; record Go / Fix / Stop", "2027-03-31"),
     ],
-    completion: "A validated core offer, a functioning sales process and a repeatable delivery system.",
+    completion: "The founding offer closes at 5 clients and the Q1 gate decision is recorded.",
+  },
+  {
+    id: "q2",
+    name: "April to June: April exams, May break, first managed client",
+    start: "2027-04-01",
+    end: "2027-06-30",
+    tasks: [
+      t("April exams: subscriber kits produced in the 2 weeks before"),
+      t("May break: build the hours and lost-quote fields in Faida OS and retire the sheet", "2027-05-31"),
+      t("If the gate was Go: property kit, real-estate competitor scan, outreach from May", "2027-05-31"),
+      t("Managed Social SOW and onboarding addendum ready by the end of the May break", "2027-05-31"),
+      t("Target 1 referred paying client a month from June"),
+      t("Milestone 5: 1+ Managed Social client, 2+ subscribers, new-model recurring KSh 30,000+; publish the first case study", "2027-06-30"),
+    ],
+    completion: "A managed client, two subscribers and fixed costs covered.",
+  },
+  {
+    id: "q3",
+    name: "July to September: August exams, September break",
+    start: "2027-07-01",
+    end: "2027-09-30",
+    tasks: [
+      t("H18 real-estate check if the gate was Go", "2027-07-31"),
+      t("August exams: blackout"),
+      t("One direct Managed Social sale by September"),
+      t("From September, sales time drops to 4-5 hours a week, leaning on referrals"),
+    ],
+    completion: "Managed Social sells directly and the page assistant schedules for all managed clients.",
+  },
+  {
+    id: "q4",
+    name: "October to November: founder draw and Year 2",
+    start: "2027-10-01",
+    end: "2027-11-30",
+    tasks: [
+      t("Milestone 6: 2 Managed Social clients; contribution covers fixed costs plus the founder draw in September and October", "2027-10-31"),
+      t("Founder draw of KSh 30,000 starts in November"),
+      t("Milestone 7: recurring KSh 95,000+ (80,000+ new model), total revenue KSh 125,000+, churn 15% or less, founder at 24 h a week or less, reserve KSh 45,000, 5+ testimonials", "2027-11-30"),
+      t("Plan Year 2", "2027-11-30"),
+    ],
+    completion: "The 12-month target is met and Year 2 is planned.",
   },
 ];
 
-export const STRATEN_PROJECT_NAME = "Straten Launch Plan 2026-27";
-export const STRATEN_PROJECT_DESCRIPTION = `Straten business plan roadmap, November 2026 to February 2027: a revenue sprint from day 1, then foundation, products, sales set-up, launch and evaluation. ${STRATEN_PLAN_MARKER} (revised 17 November 2026).`;
+/** The tracking project that the Implementation Plan was copied into. */
+export const STRATEN_PROJECT_NAME = "Straten Implementation Plan 2026-27";
+export const STRATEN_PROJECT_DESCRIPTION = "v2.0 roadmap, Dec 2026 to Nov 2027: content kits and Managed Social for restaurants. Source: vault Straten_Implementation_Plan_2026-27.";
 
 export const STRATEN_PROFILE = {
-  tagline: "Growing Businesses. Digitally.",
-  headline: "Everything Your Business Needs to Grow.",
-  salesMessage: "We help businesses look better, reach further and work smarter.",
-  positioning: "Business Growth & Digital Solutions Company",
-  corePromise: "One partner for a business's branding, marketing, digital presence and technology needs.",
-  firstMilestone: "Win the first five paying Kenyan businesses, deliver excellent work, measure the true cost of delivery and prove which offers customers are willing to buy.",
+  positioning: "Content kits and Managed Social for Nairobi restaurants",
+  oneLine: "A month of restaurant posts planned around paydays, menus and holidays, ready in 7 working days.",
+  headline: "A month of professional posts for your business, ready in 7 working days.",
+  statement:
+    "For small Kenyan businesses that know they should be posting but can't keep up, Straten delivers a month of professional, ready-to-post content in 7 working days at a fixed price, and can run the whole page when the business is ready.",
+  promise:
+    "Deliverables and deadlines, never followers, sales or leads: first three designs within 2 working days of the deposit and complete materials (or the deposit back), the full watermarked preview in 7 working days, fixed price and scope in writing, no minimum term.",
+  firstMilestone: "Q1 gate, 31 March 2027: five paying clients (the founding offer closes), the first subscriber, three testimonials and a KSh 15,000 reserve.",
   firstMilestoneTarget: 5,
-  firstMilestoneEarly: { target: 3, by: "31 December 2026", label: "Paying customers by 31 December" },
-  firstMilestoneBy: "31 January 2027",
+  firstMilestoneEarly: { target: 3, label: "Paying clients by 28 February 2027 (2+ food)" },
+  firstMilestoneBy: "31 March 2027",
   note: "Outreach goes to Nairobi restaurants, cafés, bakeries and food businesses only. Other segments, real estate included, are inbound only until the 31 March 2027 gate.",
 };
 
+/** The offer ladder (plan section 4). */
 export const STRATEN_DIVISIONS = [
-  { name: "Branding & Creative Solutions", text: "Brand identity, social media kits, menus, catalogues, business profiles." },
-  { name: "Marketing & Customer Growth", text: "Social media management, campaigns, email marketing, lead generation." },
-  { name: "Digital Presence & Commerce", text: "Websites, landing pages, e-commerce, online catalogues." },
-  { name: "Business Technology & Automation", text: "POS, CRM, inventory, workflow automation and custom software, delivered through VersalyLabs." },
-  { name: "Business Growth Solutions", text: "Industry packages that combine the other divisions. Introduced only after the parts are validated." },
+  { name: "Content Kits", text: "Starter, 30-Day Content (the Restaurant 30-Day Kit for food businesses) and Content + Video. Bought one-off or as a monthly subscription with no minimum term." },
+  { name: "Managed Social", text: "Lite, Essentials and Plus: Straten schedules, publishes and (from Essentials) monitors the page. Shown publicly as \"from KSh 15,000\"; full tiers after a discovery call." },
+  { name: "Seasonal packs", text: "6 feed posts and 3 story designs around a Kenyan buying moment, each with its own end date. The next pack comes after the April 2027 exams." },
+  { name: "Also available", text: "Menus, flyers, logos, brand starter, profiles, catalogues, landing pages and websites. Inbound and upsell only, on one website page." },
+  { name: "Business systems", text: "Referred to VersalyLabs with the common ownership disclosed. Not part of Straten's revenue plan." },
 ];
 
 export const STRATEN_SEGMENTS = [
   {
     rank: 1,
     launch: true,
-    name: "Restaurants & hospitality",
-    text: "Menus, promotions, social content, digital and QR menus, websites. A direct route to Melio, VersalyLabs' restaurant system. Start with the Festive Season Promo Pack.",
+    name: "Nairobi restaurants, cafés, bakeries and food businesses",
+    text: "The only outbound segment. Independent, open 6+ months, mid-range or above, active on Instagram or TikTok but posting irregularly or with weak visuals. Lead with the Restaurant 30-Day Kit and the free Page Check.",
   },
+  { rank: 2, launch: false, name: "Salons and beauty, retail, professional services", text: "Inbound only: any kit at standard prices, no outreach." },
   {
-    rank: 2,
-    launch: true,
-    name: "Real estate",
-    text: "Straten's existing specialism: brand identity, property marketing, websites and landing pages, lead generation. Prior client work and a researched list of 100+ agencies are already in hand.",
+    rank: 3,
+    launch: false,
+    name: "Real estate (parked)",
+    text: "Inbound welcome. Outreach starts in May 2027 if the Q1 gate is Go, or September 2027 if Fix, and only with a property-specific kit and its own competitor scan.",
   },
-  { rank: 3, launch: false, name: "Beauty & lifestyle", text: "Inbound and referral only: no dedicated outreach, sample collections or packages until a launch segment is producing consistent sales." },
-  { rank: 4, launch: false, name: "Retail & professional services", text: "Inbound and referral only, on the same terms. The plan reviews this at the end of Phase 5." },
+  { rank: 4, launch: false, name: "Anywhere else in Kenya", text: "Inbound only; delivery is remote." },
 ];
 
 export const STRATEN_RULES = {
   payment: [
-    "Customised projects: 60% deposit before work begins, 40% before final delivery.",
-    "Low-cost fixed-scope kits: full payment upfront.",
-    "Subscriptions: monthly, in advance. Creative Partner plans have a three-month minimum.",
-    "No project enters production without an approved scope and confirmed payment.",
-    "Collect through an M-Pesa Till or Paybill and a bank account in the business name, issue an eTIMS invoice for every sale and send receipts the same day.",
-    "Some corporate clients withhold tax on professional fees. Confirm with the accountant, and if it applies plan cash flow around receiving 95%.",
+    "Kits, seasonal packs and the first month of any subscription: 50% deposit to book a slot; the 50% balance within 3 days of the watermarked preview; final files once the balance clears.",
+    "Balance still unpaid 7 days after its due date: written notice, the order may be cancelled and the deposit is kept against work done.",
+    "Subscription months 2 onwards: paid in full in advance. Paying 50/50 instead means the one-off price.",
+    "Managed Social: month 1 plus the KSh 5,000 onboarding fee clear before set-up; month-to-month with 30 days' notice.",
+    "Custom projects up to KSh 20,000: 50/50. Above: 40% at start, 30% at design approval, 30% before handover.",
+    "Until the company account opens (after the 3rd paying client), payment goes to the founder's account and the invoice says so. A receipt for every payment; no VAT; eTIMS invoices only after onboarding.",
   ],
   exclusions: [
-    "Social media kits do not include publishing or account management.",
-    "Video edits use client-supplied footage.",
-    "Advertising spend is not included.",
-    "Photography and videography are not included.",
-    "Printing and delivery are not included.",
-    "Website hosting, domains and third-party subscriptions are separate.",
-    "Software support and maintenance need a separate agreement.",
-    "Extra revisions and out-of-scope work are quoted separately.",
+    "Kits do not include posting or page management (that is Managed Social).",
+    "Replying to comments or DMs is not included in kits.",
+    "Photography and filming are not included; the client sends at least 10 photos.",
+    "Ad spend is paid by the client directly to Meta or TikTok.",
+    "Printing is not included.",
+    "Editable design files are not included; changes within the 2 revision rounds are.",
+    "Unused posts don't roll over.",
+    "Out-of-scope work goes through a Change Request.",
   ],
   workflow: [
-    "Lead identified",
-    "Prospect researched and qualified",
-    "Consultation or audit completed",
-    "Package recommended",
-    "Proposal and quotation issued",
-    "Scope and terms approved",
-    "Deposit or full payment received",
-    "Client briefing and materials collected",
-    "Production begins",
-    "Internal quality review",
-    "Client review",
-    "Agreed revisions completed",
-    "Final payment received",
-    "Final files or system handed over",
-    "Follow-up and retention started",
+    "Researched and scored against the ICP",
+    "Contacted with one specific observation",
+    "Replied",
+    "Free Page Check sent",
+    "Kit-fit call (CLOSER)",
+    "Quote sent (valid 14 days)",
+    "50% deposit cleared and materials complete",
+    "First three designs within 2 working days",
+    "Watermarked preview within 7 working days",
+    "Revisions (2 rounds)",
+    "Balance within 3 days of the preview",
+    "Final files and posting calendar released",
+    "Day-10 check-in",
+    "Subscription, Managed Social or referral ask",
   ],
   qualification: [
-    { factor: "Clear business need", points: 25 },
-    { factor: "Ability to pay", points: 20 },
-    { factor: "Decision-maker accessibility", points: 15 },
-    { factor: "Business activity and legitimacy", points: 15 },
-    { factor: "Potential for repeat purchases", points: 15 },
-    { factor: "Buying readiness", points: 10 },
+    { factor: "Nairobi food business, owner-run", points: 15 },
+    { factor: "Social gap (active but irregular or weak)", points: 25 },
+    { factor: "Track record (3.8+ rating, 15+ reviews, 6+ months)", points: 15 },
+    { factor: "Price point (main course about KSh 700+)", points: 15 },
+    { factor: "Owner or manager reachable", points: 15 },
+    { factor: "Readiness and timing", points: 15 },
   ],
-  qualificationBands: "80 to 100: high priority. 60 to 79: qualified. 40 to 59: nurture. Below 40: low priority.",
+  qualificationBands: "75 to 100: priority, contact first. 60 to 74: reserve, confirm the main uncertainty first. Below 60: exclude. Open under 6 months is a hard gate.",
   outreach: [
-    "Personalise each approach and refer to one specific, observable point about the business. End with a yes or no question and leave links out of the first message.",
-    "Contact businesses through their published business channels, never personal numbers.",
-    "Keep a do-not-contact list and check it before every outreach batch. Respect opt-outs immediately and never send repeated unwanted messages.",
-    "For prospects scoring 60 or more, one free sample may be used as a hook: one asset per prospect, never more.",
-    "Do not promise sales, leads or revenue you cannot control.",
+    "The first message has one specific observation about their page, offers the free Page Check and ends with a yes/no question. No price, no link, no attachment.",
+    "Instagram DM, the restaurant's published business WhatsApp or its published business phone line. Never personal numbers.",
+    "Every first message and every cold call carries an opt-out line. An opt-out stops all contact at once and goes on the do-not-contact list.",
+    "One sample post at most, and only after they reply. Samples are labelled \"Sample work\".",
+    "Never promise followers, sales or orders, and never name competitors or the existing client.",
+    "No outreach in exam windows. One-to-one only: no bulk messaging, bought lists or auto-diallers.",
   ],
 };
 
-/** Founder time is the limit in year one (plan section 11.2). */
+/** Founder time is the limit in year one (plan section 9.1). */
 export const STRATEN_CAPACITY = {
   hours: [
-    { activity: "Sales: research, outreach, follow-up, consultations", hours: "8 to 10" },
-    { activity: "Production and quality control", hours: "8 to 10" },
-    { activity: "Admin, invoicing, reporting", hours: "2" },
+    { activity: "Sales: research, outreach, follow-up, calls", hours: "8 to 10" },
+    { activity: "Production: briefs, captions, QC, client contact", hours: "8 to 10" },
+    { activity: "Admin: invoicing, records, reporting", hours: "2" },
   ],
-  total: "18 to 22 hours a week (semester)",
+  total: "18 to 22 hours a week in term time; up to about 30 in breaks",
   rules: [
-    "Roughly two kits plus one or two retainers a month if you do all the design yourself.",
-    "Bring in a freelance designer on a per-post rate before a fifth concurrent project or a third retainer.",
-    "Start no new VersalyLabs product builds during the 90-day window. VersalyLabs time goes into making Melio ready for paying restaurants.",
-    "Block exam periods now and accept no project whose deadline falls inside them.",
+    "Exam windows (about 1-20 Dec, 10-30 Apr, 10-31 Aug) are blackouts: no outreach and no new deadlines.",
+    "The existing client takes about 10-12 hours a week until it is repriced or rescoped on 1 March 2027.",
+    "A founding kit takes about 16 solo hours: take no second solo-kit deposit until kit 1 is delivered.",
+    "The freelancer starts at the 3rd active new-model client, after paid test briefs; the founder keeps the brief, captions, QC and client contact.",
+    "A part-time page assistant joins with the first Managed Social Essentials or Plus client.",
+    "From September 2027, sales time drops to 4-5 hours a week, leaning on referrals.",
   ],
 };
 
 export const STRATEN_ECONOMICS = {
-  floorPerHour: 500,
-  fixedCostsPerMonth: 15000,
   lines: [
     "Contribution = selling price minus direct project costs. It is not profit: overheads, tax and your own pay still come out of it.",
-    "A Social Media Business Kit at KSh 11,000 leaves about KSh 10,550 if you design it all (about 16 hours, roughly KSh 660 an hour) or about KSh 5,550 with a freelance designer (about 6 of your hours, roughly KSh 925 an hour). These figures are assumptions: replace them with timed records from your first five projects.",
-    "Track contribution per founder hour on every project. Below KSh 500 an hour means a higher price, a smaller scope or better templates.",
-    "Illustrative fixed costs are about KSh 15,000 a month. At roughly KSh 7,000 contribution per sale that is two to three sales a month just to cover costs, and about seven if the business is also to pay a KSh 30,000 founder draw.",
-    "A Creative Partner month must always cost less per asset than the equivalent one-off kit.",
+    "Floor: KSh 500 of contribution per founder hour on every product except founding jobs. Below it means a higher price, a smaller scope or better templates.",
+    "A founding kit (KSh 9,000) is about KSh 535 an hour if you design it, or about KSh 425 if the freelancer does (kits 3-5 only).",
+    "With a freelancer at KSh 300 a post, a 30-Day Kit earns about KSh 760 an hour one-off and 790 as a subscription; Managed Social earns over KSh 1,000 an hour. The freelancer rate is the most sensitive number.",
+    "Fixed costs are about KSh 15,000 a month. Real break-even, with the KSh 30,000 founder draw, is about 5 subscribers plus 2 Managed Social Essentials clients.",
+    "10% of every payment goes to the tax reserve the same day until an accountant sets the figure.",
   ],
-  firstNinetyDays: { total: 112000, note: "Illustration for 17 November 2026 to 14 February 2027: 6 Business Kits, 2 Starter Kits, 2 Menu Design Kits, 1 Brand Starter Kit and 2 first-month Lite retainers." },
 };
 
-/** Revenue milestones from the plan (illustrative planning milestones, not forecasts). */
+/** Revenue milestones from the plan (section 12.1), not forecasts. */
 export const STRATEN_REVENUE_MILESTONES = [
-  { label: "Month 1 (Dec 2026)", amount: 30000, needs: "Three warm-network or festive sales" },
-  { label: "Month 3 (Feb 2027)", amount: 50000, needs: "Weekly outreach running; first retainer" },
-  { label: "Month 6 (May 2027)", amount: 135000, needs: "Regular freelance designer; four retainers; first website" },
-  { label: "Month 9 (Aug 2027)", amount: 220000, needs: "Six or seven retainers; first Melio referrals" },
-  { label: "Month 12 (Nov 2027)", amount: 300000, needs: "Eight to ten retainers; a second regular freelancer or a part-time hire" },
+  { label: "March 2027 (Q1 gate)", amount: 45000, needs: "Total revenue for March, including the existing client. New-model recurring KSh 9,500+ and a first subscriber" },
+  { label: "June 2027 (milestone 5)", amount: 30000, needs: "New-model recurring revenue a month: 1+ Managed Social client and 2+ subscribers" },
+  { label: "November 2027 (milestone 7)", amount: 95000, needs: "Total recurring revenue a month (80,000+ new model); total revenue KSh 125,000+" },
 ];
 
-/** Tax and data-protection points the plan checked in November 2026. Not legal or tax advice. */
+/** Tax and data-protection points (plan section 14). Not legal or tax advice. */
 export const STRATEN_COMPLIANCE = [
-  "eTIMS: every business must issue eTIMS invoices, and from 1 January 2026 KRA checks expenses claimed in returns against eTIMS records. Register before the first sale and ask freelancers and suppliers for eTIMS invoices.",
-  "Turnover tax is 3% of gross sales between KSh 1 million and KSh 25 million with no deductions. KRA says it does not apply to professional fees, so confirm with an accountant whether creative and marketing services fall in that exclusion.",
-  "VAT registration is compulsory above KSh 5 million in annual taxable turnover. Watch turnover monthly once it passes about KSh 3 million.",
-  "Data protection: direct marketing, hospitality and property management are among the sectors that must register with the ODPC whatever their size. Get a written position before selling lead generation, email marketing or Melio.",
-  "Marketing to people needs them to be informed, with a simple free opt-out. That applies to Straten's own prospecting too.",
-  "Client files and intellectual property pass to the client on full payment. Straten keeps the right to show the work in its portfolio unless the client opts out in writing.",
-  "Keep both companies registered, with up-to-date statutory records. A private limited company is needed before raising investment.",
+  "eTIMS: onboard with the accountant by 28 February 2027. No invoice or web page claims eTIMS before then.",
+  "Straten is below the KSh 5 million VAT threshold, so it charges no VAT. Watch turnover monthly.",
+  "An accountant confirms by 28 February 2027 whether turnover tax or corporate income tax applies, the filing duties and the reserve. The 2026 return is prepared from the 31 December year-end records.",
+  "Data protection: lawful one-to-one outreach with opt-outs, client data kept only as needed, no passwords collected. Confirm by 31 March 2027 whether ODPC registration applies, and before calling beyond a handful of test calls.",
+  "The client owns final deliverables once paid in full. Straten may show the work unless the client opts out in writing; the existing monthly client is never shown or named.",
+  "Contractors and assistants sign a written agreement covering confidentiality, IP assignment and per-post rates before their first job.",
 ];
 
-/** How Straten works with VersalyLabs (plan section 12). Both companies have the same owner. */
+/** How Straten works with VersalyLabs (plan section 10). Both companies have the same owner. */
 export const STRATEN_VERSALY_LINK = {
-  summary: "VersalyLabs is Straten's technology delivery partner. Both companies have the same owner, so this is a related-party arrangement and should be documented and disclosed to customers and investors.",
+  summary: "Straten and VersalyLabs are separate companies under common ownership. The relationship is a related-party referral arrangement, not a shared division, and referral income is not in Straten's revenue plan.",
   rules: [
-    "Separate registration, bank and M-Pesa accounts, and books for each company.",
-    "A written inter-company agreement covering referral fees, joint-project splits, customer ownership and support duties.",
-    "Fees between the two set at the rates an outside partner would pay.",
-    "Common ownership disclosed in every investor document and joint proposal.",
+    "Separate accounts, M-Pesa, books, contracts and client records. Client data is shared only with the client's consent.",
+    "A written inter-company referral agreement at arm's-length rates before the first referral.",
+    "Common ownership disclosed at the point of referral and in any joint proposal; the client is free to choose another provider.",
   ],
-  referral: "Terms to test: Straten receives 20% of the setup fee and 10% of subscription fees for the first 12 months on Melio clients it refers. VersalyLabs receives 10% of the first project value on clients it refers to Straten. Fees are paid only after the referred client's payment clears.",
+  referral: "Starting terms to test: Straten receives 20% of the set-up fee and 10% of subscription fees for 12 months on clients it refers; VersalyLabs receives 10% of the first project value on clients it refers to Straten. Fees are paid only after the referred client's payment clears.",
   bridge: [
-    "Straten sells a Menu Design Kit or festive promotion pack as a low-risk first purchase.",
-    "The QR or digital menu can be hosted on Melio as an optional add-on.",
-    "Promotional posts link to the Melio ordering page, so campaigns produce countable orders.",
-    "Restaurants that see orders upgrade to Melio ordering or POS, and Straten earns a referral fee.",
-    "Before this is sold, Melio must be running for at least one real restaurant (a pilot is fine) and support duties must be written down.",
+    "A content client with no ordering or management system, or struggling with one, may be referred to VersalyLabs (for example Melio).",
+    "Only with the client's agreement, and only once Melio is ready for paying clients.",
+    "VersalyLabs may refer clients who need content or social media back to Straten.",
+    "The website shows this as one referral line on the \"Also available\" page.",
   ],
 };
 
-/** The milestone in a project that stands for a phase (matched by its number, so a renamed phase still matches). */
+/** The milestone in a project that stands for a phase. */
 export function phaseMilestone<M extends { title: string }>(phase: Phase, milestones: M[]): M | undefined {
-  const n = /^p(\d)$/.exec(phase.id)?.[1];
-  return milestones.find((m) => (n ? new RegExp(`^phase\\s*${n}\\b`, "i").test(m.title.trim()) : /revenue sprint/i.test(m.title)));
+  return milestones.find((m) => m.title.trim() === phase.name);
 }

@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { CheckCircle2, Circle, ExternalLink, FolderGit2, Loader2, RefreshCw, Target } from "lucide-react";
+import { CheckCircle2, Circle, ExternalLink, FolderGit2, Loader2, Target } from "lucide-react";
 import { offlineFetch } from "@/lib/offlineSync";
 import { nairobiToday } from "@/lib/dueDay";
 import { formatKES } from "@/lib/utils";
@@ -13,7 +13,6 @@ import {
   STRATEN_DIVISIONS,
   STRATEN_ECONOMICS,
   STRATEN_PHASES,
-  STRATEN_PLAN_MARKER,
   STRATEN_PROFILE,
   STRATEN_PROJECT_DESCRIPTION,
   STRATEN_PROJECT_NAME,
@@ -56,7 +55,6 @@ function KpiRow({ label, actual, target, format, hint }: { label: string; actual
 
 interface TrackedProject {
   id: string;
-  description: string;
 }
 
 const jsonOf = async (res: any) => (await res).json();
@@ -67,8 +65,6 @@ export function StratenPlan({ business }: { business: BusinessItem }) {
   const [checking, setChecking] = useState(true);
   const [checkFailed, setCheckFailed] = useState(false);
   const [creating, setCreating] = useState<{ done: number; total: number } | null>(null);
-  const [syncing, setSyncing] = useState<string | null>(null);
-  const [synced, setSynced] = useState("");
   const [error, setError] = useState("");
 
   // Returns true once the project list has really been read, so a failed read is never mistaken for "no project yet"
@@ -77,7 +73,7 @@ export function StratenPlan({ business }: { business: BusinessItem }) {
       const d = await jsonOf(offlineFetch("/api/projects", { cache: "no-store" }));
       if (!d?.success) return false;
       const found = (d.projects || []).find((p: any) => p.name === STRATEN_PROJECT_NAME);
-      setProject(found ? { id: found.id, description: found.description || "" } : null);
+      setProject(found ? { id: found.id } : null);
       return true;
     } catch {
       return false;
@@ -105,8 +101,6 @@ export function StratenPlan({ business }: { business: BusinessItem }) {
     };
   }, []);
 
-  const needsSync = !!project && !project.description.includes(STRATEN_PLAN_MARKER);
-
   const createProject = async () => {
     setError("");
     const total = STRATEN_PHASES.reduce((n, p) => n + p.tasks.length, 0);
@@ -126,7 +120,7 @@ export function StratenPlan({ business }: { business: BusinessItem }) {
       const data = await res.json();
       if (!data.success || !data.project?.id) throw new Error(data.error || "Could not create the project");
       const id = data.project.id as string;
-      setProject({ id, description: STRATEN_PROJECT_DESCRIPTION });
+      setProject({ id });
 
       const full = await jsonOf(offlineFetch(`/api/projects/${id}`, { cache: "no-store" })).catch(() => null);
       const milestones: { id: string; title: string }[] = full?.project?.milestones || [];
@@ -151,37 +145,11 @@ export function StratenPlan({ business }: { business: BusinessItem }) {
     }
   };
 
-  /** Brings a project made from the first plan up to the revised one (the server only adds, renames and links; it never deletes). */
-  const syncProject = async () => {
-    if (!project) return;
-    setError("");
-    setSynced("");
-    setSyncing("Updating...");
-    try {
-      const res = await fetch("/api/business/straten-plan", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ projectId: project.id }) });
-      const d = await res.json();
-      if (!d.success) throw new Error(d.error || "The update failed");
-      await loadProject();
-      const n = (v: number, one: string, many: string) => `${v} ${v === 1 ? one : many}`;
-      const bits = [
-        d.addedTasks && n(d.addedTasks, "new task", "new tasks"),
-        d.addedMilestones && n(d.addedMilestones, "new milestone", "new milestones"),
-        d.renamed && n(d.renamed, "task renamed", "tasks renamed"),
-        d.linked && n(d.linked, "task linked to its phase", "tasks linked to their phase"),
-      ].filter(Boolean);
-      setSynced(`Done: ${bits.length ? bits.join(", ") : "everything was already in place"}. Nothing was deleted.`);
-    } catch (e: any) {
-      setError(`${e?.message || "The update failed"}. Nothing was deleted; you can run it again.`);
-    } finally {
-      setSyncing(null);
-    }
-  };
-
   // ---- real numbers (nothing invented: no data means 0) ----
   const clients = business.clients;
   const paying = clients.filter((c) => c.status === "ACTIVE" || c.status === "COMPLETED").length;
 
-  const current = STRATEN_PHASES.find((p) => !p.parallel && phaseState(p, today) === "now");
+  const current = STRATEN_PHASES.find((p) => phaseState(p, today) === "now");
   const upcoming = STRATEN_PHASES.find((p) => phaseState(p, today) === "next");
   const planEnded = !current && !upcoming;
 
@@ -189,10 +157,10 @@ export function StratenPlan({ business }: { business: BusinessItem }) {
 
   return (
     <div className="space-y-4">
-      <Card title="First milestone" icon={<Target className="h-3.5 w-3.5 text-amber-400" />}>
+      <Card title="Q1 gate" icon={<Target className="h-3.5 w-3.5 text-amber-400" />}>
         <p className="text-xs text-slate-300 leading-relaxed">{STRATEN_PROFILE.firstMilestone}</p>
-        <KpiRow label={STRATEN_PROFILE.firstMilestoneEarly.label} actual={paying} target={STRATEN_PROFILE.firstMilestoneEarly.target} hint="From existing clients, referrals and warm contacts." />
-        <KpiRow label={`Paying customers by ${STRATEN_PROFILE.firstMilestoneBy}`} actual={paying} target={STRATEN_PROFILE.firstMilestoneTarget} hint="Clients marked Active or Completed." />
+        <KpiRow label={STRATEN_PROFILE.firstMilestoneEarly.label} actual={paying} target={STRATEN_PROFILE.firstMilestoneEarly.target} hint="Counts every client marked Active or Completed, including clients from before the new plan." />
+        <KpiRow label={`Paying clients by ${STRATEN_PROFILE.firstMilestoneBy}`} actual={paying} target={STRATEN_PROFILE.firstMilestoneTarget} hint="The plan counts new-model clients only; the existing monthly client never counts." />
       </Card>
 
       <Card
@@ -221,19 +189,6 @@ export function StratenPlan({ business }: { business: BusinessItem }) {
             ? "These phases and tasks live in your Projects, with due dates, the roadmap view and stalled warnings."
             : "Creates one project with a milestone per phase (dated) and a task for every step, so the plan shows up in your planner and reminders."}
         </p>
-        {needsSync && (
-          <div className="p-3.5 rounded-xl bg-amber-500/5 border border-amber-500/20 space-y-2">
-            <p className="text-xs font-semibold text-amber-300">Your tracking project follows the first version of the plan</p>
-            <p className="text-[11px] text-slate-400 leading-relaxed">
-              The revised plan adds a revenue sprint and a few compliance, capacity and review tasks. Updating adds only what is new, links your existing tasks to their phase and fixes one renamed task. It never deletes anything or changes your dates, and finished work stays as it is.
-            </p>
-            <button onClick={syncProject} disabled={!!syncing} className={`${primaryBtn} flex items-center gap-1.5`}>
-              {syncing ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <RefreshCw className="h-3.5 w-3.5" />}
-              {syncing ?? "Update my project to the revised plan"}
-            </button>
-          </div>
-        )}
-        {synced && <p className="text-xs text-emerald-400">{synced}</p>}
         {error && <p className="text-xs text-rose-400">{error}</p>}
         <div className="space-y-3">
           {STRATEN_PHASES.map((p) => {
@@ -245,7 +200,6 @@ export function StratenPlan({ business }: { business: BusinessItem }) {
                   <div className="min-w-0">
                     <div className="text-xs font-semibold text-slate-100">
                       {p.name}
-                      {p.parallel && <span className="ml-2 align-middle"><Badge tone="blue">alongside phases 1 to 3</Badge></span>}
                     </div>
                     <div className="text-[11px] text-slate-500">
                       {shortDate(p.start)} to {shortDate(p.end)}
@@ -285,7 +239,7 @@ export function StratenPlan({ business }: { business: BusinessItem }) {
             : upcoming
             ? `The plan starts on ${shortDate(upcoming.start)}.`
             : ""}{" "}
-          The holiday period may slow prospects, and January is cash-tight for many buyers: lean on small kits paid in advance and follow-ups with December customers.
+          Exam windows (about 1-20 Dec, 10-30 Apr, 10-31 Aug) are blackouts: no outreach and no new deadlines.
         </p>
       </Card>
 
@@ -302,21 +256,22 @@ export function StratenPlan({ business }: { business: BusinessItem }) {
             {STRATEN_PROFILE.positioning}
           </p>
           <p>
-            <span className="text-slate-500">Tagline: </span>
-            {STRATEN_PROFILE.tagline}
+            <span className="text-slate-500">Statement: </span>
+            {STRATEN_PROFILE.statement}
           </p>
           <p>
             <span className="text-slate-500">Website headline: </span>
             {STRATEN_PROFILE.headline}
           </p>
           <p>
-            <span className="text-slate-500">Sales message: </span>
-            {STRATEN_PROFILE.salesMessage}
+            <span className="text-slate-500">Restaurant line: </span>
+            {STRATEN_PROFILE.oneLine}
           </p>
           <p>
-            <span className="text-slate-500">Core promise: </span>
-            {STRATEN_PROFILE.corePromise}
+            <span className="text-slate-500">What we promise: </span>
+            {STRATEN_PROFILE.promise}
           </p>
+          <p className="text-slate-500">No tagline: use "Straten Agency" with a plain description of the service.</p>
           <p className="text-slate-400">{STRATEN_PROFILE.note}</p>
         </div>
         <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,15rem),1fr))] gap-3 pt-1">
@@ -346,8 +301,8 @@ export function StratenPlan({ business }: { business: BusinessItem }) {
         </div>
       </Card>
 
-      <Card title="Price list (proposed test prices)">
-        <p className="text-[11px] text-slate-500">Not verified market rates: test willingness to pay and record real production costs before treating any price as permanent. Prices are filled in automatically when you add a client.</p>
+      <Card title="Price list">
+        <p className="text-[11px] text-slate-500">Business Plan v2.0 prices, no VAT. The founding price ends at 5 food clients or 31 March 2027, whichever comes first. Prices are filled in automatically when you add a client.</p>
         <div className="space-y-3">
           {groups.map((g) => (
             <details key={g} className="rounded-xl bg-slate-950/50 border border-slate-800/80">
@@ -388,7 +343,6 @@ export function StratenPlan({ business }: { business: BusinessItem }) {
             </div>
           ))}
         </div>
-        <p className="text-[11px] text-slate-500">{STRATEN_ECONOMICS.firstNinetyDays.note} That adds up to {formatKES(STRATEN_ECONOMICS.firstNinetyDays.total)}.</p>
       </Card>
 
       <Card title="Your time and the numbers">
