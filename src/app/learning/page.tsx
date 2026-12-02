@@ -526,7 +526,7 @@ export default function LearningPage() {
                               type="button"
                               onClick={(e) => handleToggleTopicStatus(t, subj, e)}
                               title={t.status === "COMPLETED" ? "Mark incomplete" : "Mark completed"}
-                              className="shrink-0 text-slate-500 hover:text-purple-400 transition-colors cursor-pointer p-0.5"
+                              className="shrink-0 text-slate-500 hover:text-purple-400 transition-colors cursor-pointer p-2 -m-1.5"
                             >
                               {t.status === "COMPLETED" ? (
                                 <CheckCircle2 className="h-4 w-4 text-purple-400" />

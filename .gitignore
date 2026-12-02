@@ -42,3 +42,4 @@ prisma/*.tmp*
 
 # local Claude tooling
 .claude/
+.env*

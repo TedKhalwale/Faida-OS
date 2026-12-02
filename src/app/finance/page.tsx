@@ -769,6 +769,7 @@ export default function FinancePage() {
                       key={item.name}
                       onMouseEnter={() => setHoveredCategory(item.name)}
                       onMouseLeave={() => setHoveredCategory(null)}
+                      onClick={() => setHoveredCategory(isHovered ? null : item.name)}
                       className={`p-2.5 sm:p-3 rounded-xl border transition-all cursor-pointer ${
                         isHovered
                           ? "bg-slate-800/90 border-slate-600 shadow-md ring-1 ring-slate-600 scale-[1.01]"

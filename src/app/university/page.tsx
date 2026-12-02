@@ -1049,7 +1049,8 @@ export default function UniversityPage() {
                           <div className="flex items-start gap-3 min-w-0">
                             <button
                               onClick={() => handleToggleTask(a.id, a.status)}
-                              className="mt-0.5 text-slate-500 hover:text-emerald-400 transition-colors shrink-0"
+                              aria-label={a.status === "DONE" ? "Mark not done" : "Mark done"}
+                              className="p-2 -mx-2 -mb-2 -mt-1.5 text-slate-500 hover:text-emerald-400 transition-colors shrink-0 cursor-pointer"
                             >
                               {a.status === "DONE" ? (
                                 <CheckCircle2 className="h-4 w-4 text-emerald-400" />

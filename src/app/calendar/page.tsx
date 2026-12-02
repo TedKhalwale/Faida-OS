@@ -479,13 +479,13 @@ export default function CalendarPage() {
     return (
       <div
         onClick={() => openItem(i)}
-        className={`p-3 rounded-xl bg-slate-950/60 border ${cat.card} hover:bg-slate-900/80 transition-colors flex items-start gap-3 ${i.href || i.url || i.canEdit ? "cursor-pointer" : ""}`}
+        className={`p-3 rounded-xl bg-slate-950/60 border ${cat.card} transition-colors flex items-start gap-3 ${i.href || i.url || i.canEdit ? "cursor-pointer hover:bg-slate-900/80" : ""}`}
       >
         {i.canToggle ? (
           <button
             onClick={(e) => toggleItem(i, e)}
             aria-label={i.done ? "Mark not done" : "Mark done"}
-            className="mt-0.5 shrink-0 text-slate-400 hover:text-white"
+            className="p-2 -mx-2 -mb-2 -mt-1.5 shrink-0 text-slate-400 hover:text-white cursor-pointer"
           >
             {i.done ? <CheckCircle2 className="h-4 w-4 text-emerald-400" /> : <Circle className="h-4 w-4" />}
           </button>

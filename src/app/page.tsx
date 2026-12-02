@@ -1038,7 +1038,7 @@ export default function DashboardPage() {
                 </Link>
               </div>
             ) : (
-              <div className="space-y-2 text-xs">
+              <Link href="/menu" aria-label="Open today's menu" className="block space-y-2 text-xs">
                 {/* Breakfast */}
                 <div className="p-2 rounded-lg bg-slate-800/30 border border-slate-800/60 flex items-center justify-between gap-2">
                   <div className="flex items-center gap-2 min-w-0">
@@ -1107,7 +1107,7 @@ export default function DashboardPage() {
                     </span>
                   )}
                 </div>
-              </div>
+              </Link>
             )}
           </div>
 

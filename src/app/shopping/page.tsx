@@ -694,7 +694,8 @@ export default function ShoppingPage() {
                   <div className="flex items-center gap-3 min-w-0 flex-1">
                     <button
                       onClick={() => handleToggleCheck(item)}
-                      className="text-slate-500 hover:text-emerald-400 cursor-pointer transition-colors shrink-0"
+                      aria-label="Mark bought"
+                      className="p-2 -m-2 text-slate-500 hover:text-emerald-400 cursor-pointer transition-colors shrink-0"
                     >
                       <Circle className="h-4 w-4" />
                     </button>
@@ -780,7 +781,8 @@ export default function ShoppingPage() {
                   <div className="flex items-center gap-3 min-w-0">
                     <button
                       onClick={() => handleToggleCheck(item)}
-                      className="text-emerald-400 cursor-pointer"
+                      aria-label="Mark not bought"
+                      className="p-2 -m-2 text-emerald-400 cursor-pointer shrink-0"
                     >
                       <CheckCircle2 className="h-4 w-4" />
                     </button>

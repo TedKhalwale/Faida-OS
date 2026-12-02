@@ -961,7 +961,8 @@ export default function ProjectWorkspacePage({
                       <div className="flex items-center gap-3 min-w-0">
                         <button
                           onClick={() => handleToggleTaskDone(task)}
-                          className="text-slate-500 hover:text-blue-400 cursor-pointer shrink-0"
+                          aria-label={isDone ? "Mark not done" : "Mark done"}
+                          className="p-2 -m-2 text-slate-500 hover:text-blue-400 cursor-pointer shrink-0"
                         >
                           {isDone ? (
                             <CheckCircle2 className="h-4 w-4 text-emerald-400" />
