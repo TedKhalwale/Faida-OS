@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { focusSort, limitPerProject, sectionOf } from "@/lib/taskFocus";
+import { dayKeyOf, focusSort, limitPerProject, sectionOf } from "@/lib/taskFocus";
 
 const today = "2026-12-02";
 const at = (day: string, hm = "12:00") => new Date(`${day}T${hm}:00+03:00`).toISOString();
@@ -45,5 +45,21 @@ describe("task focus order", () => {
       today
     );
     expect(limitPerProject(sorted, today).map((t) => t.id)).toEqual(["pick", "late", "a", "b", "solo"]);
+  });
+
+  it("reads a due date on the Nairobi calendar", () => {
+    expect(dayKeyOf("2026-11-23T22:30:00Z")).toBe("2026-11-24"); // 01:30 Nairobi
+    expect(dayKeyOf("2026-11-24T20:59:00Z")).toBe("2026-11-24"); // 23:59 Nairobi
+  });
+
+  it("sorts a few hundred tasks quickly (it runs on every keystroke)", () => {
+    const tasks = Array.from({ length: 300 }, (_, i) => ({
+      status: i % 7 === 0 ? "DONE" : "TODO",
+      priority: ["LOW", "MEDIUM", "HIGH"][i % 3],
+      dueDate: i % 5 === 0 ? null : at(`2026-12-${String(1 + (i % 28)).padStart(2, "0")}`),
+    }));
+    const t0 = performance.now();
+    expect(focusSort(tasks, today)).toHaveLength(300);
+    expect(performance.now() - t0).toBeLessThan(150);
   });
 });

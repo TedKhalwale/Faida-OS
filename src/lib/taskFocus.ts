@@ -30,7 +30,9 @@ export interface FocusTask {
   project?: { id?: string } | null;
 }
 
-export const dayKeyOf = (iso: string) => new Date(iso).toLocaleDateString("en-CA", { timeZone: "Africa/Nairobi" });
+// Built once: toLocaleDateString with a timeZone builds a new formatter per call, and sorting calls this thousands of times
+const nairobiDay = new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Nairobi" });
+export const dayKeyOf = (iso: string) => nairobiDay.format(new Date(iso));
 
 const addDays = (dayKey: string, days: number) => new Date(Date.parse(`${dayKey}T12:00:00Z`) + days * 86_400_000).toISOString().slice(0, 10);
 
@@ -51,10 +53,11 @@ const sectionRank = (t: FocusTask, today: string) => FOCUS_SECTIONS.findIndex((s
 
 /** Sorted copy: by section, then earliest due, then priority. */
 export function focusSort<T extends FocusTask>(tasks: T[], today: string): T[] {
-  const due = (t: T) => (t.dueDate ? Date.parse(t.dueDate) : Infinity);
-  return [...tasks].sort(
-    (a, b) => sectionRank(a, today) - sectionRank(b, today) || due(a) - due(b) || priorityRank(a.priority) - priorityRank(b.priority)
-  );
+  // Keys worked out once per task, not on every comparison (this runs on each render of the Tasks page)
+  return tasks
+    .map((t) => ({ t, s: sectionRank(t, today), d: t.dueDate ? Date.parse(t.dueDate) : Infinity, p: priorityRank(t.priority) }))
+    .sort((a, b) => a.s - b.s || a.d - b.d || a.p - b.p)
+    .map((k) => k.t);
 }
 
 /**
